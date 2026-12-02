@@ -1,75 +1,13 @@
-# React + TypeScript + Vite
+# f-hub
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The homepage lists the games in `src/App.tsx`. Each entry links to its own directory in `public/` with a browser entry point.
 
-Currently, two official plugins are available:
+Run `npm ci`, then `npm run build` to produce the site. The Deploy workflow publishes `dist/` to the existing f-hub Apache host.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Beach Volley
 
-## React Compiler
+In Unity, run the **Tools → Build Beach Volley for f-hub** menu command. Copy the generated loader, framework and WASM into `public/beach-volley/Build/`. Split `WebGL.data.unityweb` into consecutive `unity-data/part-00`, `part-01`, and so on, each below 95 MiB. The site build reassembles them before bundling. Keep the site's player wrapper and room scripts. Unity uses gzip with its browser decompression fallback for the site's current HTTP origin.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The room endpoint needs PHP 7.3+ with a writable system temporary directory. It holds up to four players per room and relays match inputs, snapshots and effects. The creating browser runs the simulation. Rooms use temporary random tokens and expire after disconnect. Room state needs no database, account or manually provisioned secret. Use valid HTTPS before relying on room privacy against anyone who can intercept traffic.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+For local online testing, run `php -S 127.0.0.1:8962 -t dist` after building, then create and join a room from two browser profiles.
