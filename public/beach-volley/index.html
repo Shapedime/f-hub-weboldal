@@ -10,6 +10,7 @@
     body { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
     header { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: .65rem 1rem; }
     a { color: inherit; text-underline-offset: .25em; }
+    #pointer-hint { color: #d3ded6; font-size: .85rem; }
     a:focus-visible, button:focus-visible { outline: 2px solid #f6cc78; outline-offset: 3px; }
     button { border: 0; border-radius: 6px; background: #f6cc78; color: #142e2c; padding: .55rem .85rem; font: 650 .9rem system-ui; cursor: pointer; }
     button:disabled { opacity: .6; cursor: default; }
@@ -23,7 +24,7 @@
 </head>
 <body>
   <header>
-    <a id="back" href="../">← Játékok</a>
+    <div><a id="back" href="../">← Játékok</a><span id="pointer-hint" hidden> · Az Esc feloldja az egeret</span></div>
     <button id="fullscreen" type="button" disabled>Teljes képernyő</button>
   </header>
   <main id="stage">

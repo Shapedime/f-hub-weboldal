@@ -4,6 +4,10 @@
   const progress = document.getElementById('progress');
   const fullscreen = document.getElementById('fullscreen');
   const error = document.getElementById('error');
+  const pointerHint = document.getElementById('pointer-hint');
+  document.addEventListener('pointerlockchange', () => {
+    pointerHint.hidden = document.pointerLockElement !== canvas;
+  });
   const lockPointer = canvas.requestPointerLock?.bind(canvas);
   if (lockPointer) canvas.requestPointerLock = (...args) => {
     try { return lockPointer(...args)?.catch(() => {}); }
