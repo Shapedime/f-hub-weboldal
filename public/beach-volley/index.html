@@ -9,6 +9,7 @@
     html, body { margin: 0; height: 100%; color: #f8f6e8; background: #102b2e; font: 16px system-ui, sans-serif; }
     body { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
     header { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: .65rem 1rem; }
+    .header-actions { display: flex; align-items: center; justify-content: flex-end; gap: .8rem; flex-wrap: wrap; }
     a { color: inherit; text-underline-offset: .25em; }
     #pointer-hint { color: #d3ded6; font-size: .85rem; }
     a:focus-visible, button:focus-visible { outline: 2px solid #f6cc78; outline-offset: 3px; }
@@ -25,7 +26,10 @@
 <body>
   <header>
     <div><a id="back" href="../">← Játékok</a><span id="pointer-hint" hidden> · Az Esc feloldja az egeret</span></div>
-    <button id="fullscreen" type="button" disabled>Teljes képernyő</button>
+    <div class="header-actions">
+      <a href="model-credits.html" target="_blank" rel="noopener">3D-modellek kreditjei</a>
+      <button id="fullscreen" type="button" disabled>Teljes képernyő</button>
+    </div>
   </header>
   <main id="stage">
     <canvas id="unity-canvas" tabindex="0" aria-label="Beach Volley játéktér"></canvas>
