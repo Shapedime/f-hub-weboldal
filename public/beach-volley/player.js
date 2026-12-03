@@ -39,19 +39,48 @@
     canvas.focus();
   });
   canvas.addEventListener('pointerdown', () => canvas.focus());
-  if (typeof createUnityInstance !== 'function') { showError('A játék indítófájlja nem érhető el.'); return; }
-  createUnityInstance(canvas, {
-    dataUrl: 'Build/WebGL.data.unityweb',
-    frameworkUrl: 'Build/WebGL.framework.js.unityweb',
-    codeUrl: 'Build/WebGL.wasm.unityweb',
-    streamingAssetsUrl: 'StreamingAssets',
-    autoSyncPersistentDataPath: true,
-    companyName: 'Shapedime', productName: 'Beach Volley', productVersion: '0.1.0',
-    showBanner: (message, type) => { if (type === 'error') showError(message); },
-  }, value => { progress.value = value; }).then(instance => {
-    game = instance;
+
+  async function start() {
+    const page = new URL('.', document.URL);
+    const response = await fetch(new URL('unity-build.json', page), { cache: 'no-cache' });
+    if (!response.ok) throw new Error('A játék buildje nem érhető el.');
+    const build = await response.json();
+    if (leaving) return;
+
+    // Unity uses progressive asset URLs as paths in its virtual filesystem.
+    // Keep these paths identical to the generated index and version only their HTTP base.
+    const folder = build.primary ? 'unity-build.php/' : '_unity/';
+    const base = document.createElement('base');
+    base.href = new URL(`${folder}${build.revision}/`, page).href;
+    for (const link of document.querySelectorAll('a[href]')) link.href = new URL(link.getAttribute('href'), page).href;
+    document.head.prepend(base);
+    await new Promise((resolve, reject) => {
+      const loader = document.createElement('script');
+      loader.src = new URL(build.loader, base.href).href;
+      loader.onload = resolve;
+      loader.onerror = () => reject(new Error('A játék indítófájlja nem érhető el.'));
+      document.head.append(loader);
+    });
+    if (leaving) return;
+
+    const buildUrls = new Set(build.files.map(file => new URL(file, base.href).href));
+    const dataConfig = build.primary
+      ? { primaryDataUrls: build.primary, secondaryDataUrls: build.secondary }
+      : { dataUrl: build.data };
+    game = await createUnityInstance(canvas, {
+      ...dataConfig,
+      frameworkUrl: build.framework,
+      codeUrl: build.code,
+      streamingAssetsUrl: new URL('StreamingAssets', base.href).href,
+      fullscreenElementID: 'stage',
+      autoSyncPersistentDataPath: true,
+      companyName: 'Shapedime', productName: 'Beach Volley', productVersion: '0.1.0',
+      cacheControl: url => buildUrls.has(new URL(url, base.href).href) ? 'immutable' : 'no-store',
+      showBanner: (message, type) => { if (type === 'error') showError(message); },
+    }, value => { progress.value = value; });
     loading.hidden = true;
     fullscreen.disabled = false;
     canvas.focus();
-  }).catch(showError);
+  }
+  start().catch(showError);
 })();

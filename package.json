@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "import:unity": "node scripts/import-unity.mjs",
     "predev": "node scripts/stage-unity.mjs",
     "dev": "vite",
     "prebuild": "node scripts/stage-unity.mjs",

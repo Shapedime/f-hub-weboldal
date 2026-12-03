@@ -11,7 +11,7 @@
   let after = 0;
   let activeUntil = 0;
 
-  const endpoint = new URL('room.php', document.baseURI);
+  const endpoint = new URL('room.php', document.URL);
   const request = async (data, signal) => {
     const response = await fetch(endpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

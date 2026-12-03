@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 /public/beach-volley/Build/WebGL.data.unityweb
+/public/beach-volley/_unity/
+/public/beach-volley/unity-build.json
+/unity-data/import-*/
