@@ -1,0 +1,92 @@
+import { useCanvas } from './useCanvas'
+
+interface Thing { x: number; y: number; w: number; h: number; v: number; coin: boolean }
+
+export default function Drop({ onEnd }: { onEnd: (score: number) => void }) {
+  const ref = useCanvas(canvas => {
+    const g = { t: 0, x: -1, target: -1, keys: { left: false, right: false }, items: [] as Thing[], spawn: 0.6, coinIn: 1.5, coins: 0, done: false, flash: 0 }
+    const down = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') { g.keys.left = true; e.preventDefault() }
+      if (e.key === 'ArrowRight' || e.key === 'd') { g.keys.right = true; e.preventDefault() }
+    }
+    const up = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') g.keys.left = false
+      if (e.key === 'ArrowRight' || e.key === 'd') g.keys.right = false
+    }
+    const move = (e: PointerEvent) => { g.target = e.clientX - canvas.getBoundingClientRect().left }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('pointerdown', move)
+    const dispose = () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('pointerdown', move)
+    }
+
+    return {
+      dispose,
+      frame(ctx, w, h, dt) {
+          if (g.x < 0) { g.x = w / 2; g.target = w / 2 }
+          g.t += dt
+          const speedUp = 1 + g.t / 25
+          const pw = Math.max(60, Math.min(110, w * 0.12)), ph = 14, py = h - 34
+          if (g.keys.left) g.target -= 520 * dt
+          if (g.keys.right) g.target += 520 * dt
+          g.target = Math.max(pw / 2, Math.min(w - pw / 2, g.target))
+          g.x += (g.target - g.x) * Math.min(1, dt * 18)
+          g.spawn -= dt
+          if (g.spawn <= 0) {
+            const bw = 40 + Math.random() * Math.min(140, w * 0.18)
+            g.items.push({ x: Math.random() * (w - bw), y: -20, w: bw, h: 18, v: (160 + Math.random() * 90) * speedUp, coin: false })
+            g.spawn = Math.max(0.22, 0.75 - g.t / 70)
+          }
+          g.coinIn -= dt
+          if (g.coinIn <= 0) {
+            g.items.push({ x: 20 + Math.random() * (w - 40), y: -20, w: 22, h: 22, v: 190 * speedUp, coin: true })
+            g.coinIn = 1.1 + Math.random() * 1.4
+          }
+          for (const it of g.items) it.y += it.v * dt
+          const left = g.x - pw / 2
+          for (const it of g.items) {
+            const overlap = it.x < left + pw && it.x + it.w > left && it.y < py + ph && it.y + it.h > py
+            if (!overlap) continue
+            if (it.coin) { g.coins++; it.y = h + 100; g.flash = 0.25 }
+            else if (!g.done) {
+              g.done = true
+              onEnd(Math.floor(g.t) + g.coins * 5)
+              return false
+            }
+          }
+          g.items = g.items.filter(it => it.y < h + 40)
+          g.flash = Math.max(0, g.flash - dt)
+
+          const bg = ctx.createLinearGradient(0, 0, 0, h)
+          bg.addColorStop(0, '#071a22'); bg.addColorStop(1, '#0a0f1d')
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h)
+          for (const it of g.items) {
+            ctx.shadowBlur = 18
+            if (it.coin) {
+              ctx.shadowColor = '#f6cc78'; ctx.fillStyle = '#f6cc78'
+              const cx = it.x + 11, cy = it.y + 11
+              ctx.beginPath(); ctx.moveTo(cx, cy - 11); ctx.lineTo(cx + 10, cy - 3); ctx.lineTo(cx + 6, cy + 10); ctx.lineTo(cx - 6, cy + 10); ctx.lineTo(cx - 10, cy - 3); ctx.closePath(); ctx.fill()
+            } else {
+              ctx.shadowColor = '#2dd4bf'; ctx.fillStyle = '#2dd4bf'
+              ctx.beginPath(); ctx.roundRect(it.x, it.y, it.w, it.h, 6); ctx.fill()
+            }
+          }
+          ctx.shadowColor = '#f6cc78'; ctx.shadowBlur = 24 + g.flash * 80
+          ctx.fillStyle = g.flash ? '#fff4cf' : '#f6cc78'
+          ctx.beginPath(); ctx.roundRect(left, py, pw, ph, 7); ctx.fill()
+          ctx.shadowBlur = 0
+          ctx.fillStyle = '#fff'; ctx.font = '800 22px system-ui'; ctx.textAlign = 'left'
+          ctx.fillText(`${Math.floor(g.t) + g.coins * 5} pont`, 16, 34)
+          ctx.textAlign = 'right'; ctx.fillStyle = '#f6cc78'
+          ctx.fillText(`◆ ${g.coins}`, w - 16, 34)
+      },
+    }
+  })
+
+  return <canvas ref={ref} className="arcade-canvas" tabIndex={0} />
+}

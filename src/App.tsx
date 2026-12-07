@@ -1,37 +1,83 @@
-import './App.css'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { Layout } from './components/Layout'
+import { Link, useRoute } from './lib/router'
+import { useSession } from './lib/session-context'
+import Home from './pages/Home'
+import Auth from './pages/Auth'
+import Games from './pages/Games'
 
-const games = [{
-  id: 'beach-volley',
-  name: 'Beach Volley',
-  image: 'beach-volley-cover.png',
-  description: 'Strandröplabda ötfejezetes sztorival, szabad gyakorlással és privát online meccsekkel.',
-}]
+const Casino = lazy(() => import('./pages/Casino'))
+const Roulette = lazy(() => import('./pages/Roulette'))
+const Blackjack = lazy(() => import('./pages/Blackjack'))
+const Code = lazy(() => import('./pages/Code'))
+const Chat = lazy(() => import('./pages/Chat'))
+const Leaderboard = lazy(() => import('./pages/Leaderboard'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Admin = lazy(() => import('./pages/Admin'))
+const Arcade = lazy(() => import('./pages/arcade/Arcade'))
+
+function Loading() {
+  return <div className="loading-screen"><div className="spinner" /></div>
+}
+
+function SignInFirst({ what }: { what: string }) {
+  return (
+    <div className="card signin-first">
+      <span className="eyebrow">Csak tagoknak</span>
+      <h1>Jelentkezz be: {what}</h1>
+      <p className="muted">Regisztrálj ingyen: azonnal kapsz kezdőtőkét Dime-ban, és máris játszhatsz, kódolhatsz és chatelhetsz a többiekkel.</p>
+      <div className="row">
+        <Link to="/belepes/regisztracio" className="button primary large">Ingyenes regisztráció</Link>
+        <Link to="/belepes" className="button large">Belépés</Link>
+      </div>
+    </div>
+  )
+}
+
+function Members({ what, children }: { what: string; children: ReactNode }) {
+  const { user } = useSession()
+  return user ? <>{children}</> : <SignInFirst what={what} />
+}
+
+function NotFound() {
+  return (
+    <div className="card signin-first">
+      <span className="eyebrow">404</span>
+      <h1>Ez az oldal elkóborolt.</h1>
+      <p className="muted">Lehet, hogy elírtad a címet, vagy már nem létezik.</p>
+      <Link to="/" className="button primary">Vissza a kezdőlapra</Link>
+    </div>
+  )
+}
+
+function Page({ route }: { route: string }) {
+  const parts = route.split('/').filter(Boolean)
+  const [section, sub] = parts
+  switch (section) {
+    case undefined: return <Home />
+    case 'belepes': return <Auth key={sub ?? 'login'} mode={sub === 'regisztracio' ? 'register' : 'login'} />
+    case 'jatekok':
+      if (!sub) return <Games />
+      return <Members what="a játékgépekhez"><Arcade key={sub} game={sub} /></Members>
+    case 'kaszino':
+      if (sub === 'rulett') return <Members what="a rulettasztalhoz"><Roulette /></Members>
+      if (sub === 'blackjack') return <Members what="a blackjack-asztalhoz"><Blackjack /></Members>
+      return <Casino />
+    case 'kodolas': return <Members what="a programozási feladatokhoz"><Code id={sub} /></Members>
+    case 'chat': return <Members what="a csoportchathez"><Chat /></Members>
+    case 'ranglista': return <Members what="a ranglistához"><Leaderboard /></Members>
+    case 'profil': return <Members what="a profilokhoz"><Profile username={sub ? decodeURIComponent(sub) : undefined} /></Members>
+    case 'admin': return <Members what="az admin panelhez"><Admin /></Members>
+    default: return <NotFound />
+  }
+}
 
 export default function App() {
-  const base = import.meta.env.BASE_URL
+  const route = useRoute()
+  const { ready } = useSession()
   return (
-    <div className="hub">
-      <header>
-        <a className="wordmark" href={base} aria-label="f-hub kezdőlap">f<span>-</span>hub</a>
-        <a className="index-link" href="#jatekok">Játékok</a>
-      </header>
-      <main id="jatekok">
-        <h1>Játékok</h1>
-        <ul className="catalog">
-          {games.map(game => (
-            <li key={game.id}>
-              <a className="game-card" href={base + game.id + '/'}>
-                <img src={base + game.image} alt="" width="1280" height="720" />
-                <div className="game-detail">
-                  <h2>{game.name}</h2>
-                  <p>{game.description}</p>
-                  <span className="play">Játék indítása <span aria-hidden="true">→</span></span>
-                </div>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </main>
-    </div>
+    <Layout route={route}>
+      {ready ? <Suspense fallback={<Loading />}><Page route={route} /></Suspense> : <Loading />}
+    </Layout>
   )
 }

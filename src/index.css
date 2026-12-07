@@ -1,5 +1,0 @@
-:root { font-family: system-ui,sans-serif; color: #172f32; background: #f5f4ec; font-synthesis: none; text-rendering: optimizeLegibility; }
-*,*::before,*::after { box-sizing: border-box; }
-body { margin: 0; min-width: 290px; }
-a { color: inherit; }
-a:focus-visible { outline: 3px solid #096e73; outline-offset: 6px; }

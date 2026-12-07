@@ -1,0 +1,14 @@
+.admin { display: grid; gap: 1.2rem; }
+.admin .page-head { margin-bottom: 0; }
+.admin-stats .stat small:last-child { font-size: .75rem; }
+.admin .tabs { justify-self: start; }
+.search { max-width: 320px; }
+.user-cell { display: flex; gap: .6rem; align-items: center; text-decoration: none; }
+.user-cell span { display: grid; }
+.user-cell small { color: var(--muted); font-size: .78rem; }
+.narrow { max-width: 620px; }
+.guide ol { padding-left: 1.2rem; display: grid; gap: .5rem; color: #d3d9e6; }
+.guide a { color: var(--gold); }
+.guide code, .admin .error-text code { padding: .1rem .3rem; border-radius: 5px; background: rgba(255, 255, 255, .08); }
+.code-view { margin: 0; padding: 1rem; border-radius: 12px; background: #060912; overflow: auto; max-height: 60vh; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+.modal hr { border: 0; border-top: 1px solid var(--line); width: 100%; margin: .3rem 0; }

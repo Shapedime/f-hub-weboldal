@@ -1,8 +1,56 @@
-# f-hub
+# ShapeVerse
 
-The homepage lists the games in `src/App.tsx`. Each entry links to its own directory in `public/` with a browser entry point.
+ShapeVerse is a ShapeDime site with games, a casino, Python challenges and a group chat. Members share one virtual currency, the **Dime** (◆). Dime has no real-money value.
 
-Run `npm ci`, then `npm run build` to produce the site. The Deploy workflow publishes `dist/` to the existing f-hub Apache host.
+- **Accounts.** Members register with an email address and password. Google sign-in turns on once the admin pastes an OAuth Client ID in **Admin → Beállítások**; it needs HTTPS. The admin account is `ShapeDime`. The repository stores only the SHA-256 hash of the founder's email address, and a verified Google sign-in with that address links to the admin account.
+- **Economy.** New members get 1000 ◆ starting capital. The daily bonus is 200 ◆, plus 50 ◆ for each day of a streak, up to +300 ◆. Members can send Dime to each other. Achievements pay bonuses, and there are leaderboards.
+- **Casino.**
+  - European roulette: single zero, every standard inside and outside bet. A bet covering *k* numbers pays 36/*k* − 1 to 1.
+  - Blackjack: 6 decks, the dealer stands on soft 17 and peeks for blackjack, blackjack pays 3:2, insurance pays 2:1. Double after split is allowed, up to 4 hands; split aces get one card each. Late surrender is allowed.
+  - The server draws every outcome with `random_int`. The browser never sees the dealer's hole card.
+- **Python challenges.** There are 10 beginner, 5 medium, 3 hard and 1 "ultra giga mega pro" challenge in `src/data/challenges.json`. Code runs in the browser in Pyodide, inside a Web Worker with a time limit. Each challenge pays its reward once.
+- **Arcade games.** Reflex Pulse, Dime Drop and Shape Memory. The server checks each run's score against its duration and limits rewards per day.
+- **Social.** The site has a group chat with @mentions, online presence, notifications and profile pictures. It shows browser notifications while a tab is open in the background, and it can be installed as a PWA.
+
+## Development
+
+```sh
+npm ci
+npm run api   # PHP API on 127.0.0.1:8000 (PHP 7.3+ with pdo_sqlite)
+npm run dev   # Vite proxies /api to the PHP server
+```
+
+`npm run build` writes the site to `dist/`. The Deploy workflow publishes `dist/` to the Apache host over FTP when `main` changes. The build also copies Pyodide from `node_modules` to `pyodide/`, so the Python challenges need no CDN.
+
+### API and data
+
+- `public/api/index.php` is the single entry point: `api/index.php?a=<module>.<action>`. The modules live in `public/api/lib/`, which `.htaccess` closes to direct access. Requests must be JSON POSTs with the `X-SV: 1` header.
+- Data is stored in one SQLite database. The API creates it on first use and migrates it in place.
+- The data directory is the first writable location in this list:
+  1. `SV_DATA_DIR`
+  2. `api/data/`
+  3. `../shapeverse-data/` next to the document root
+  4. the system temp directory
+- The data directory is denied to the web. The deploy never uploads or deletes it.
+- `api/index.php?a=health` and **Admin** report where the data lives and whether that place survives restarts.
+
+### Checks
+
+```sh
+npm run lint
+SV_DATA_DIR=/tmp/sv php -S 127.0.0.1:8000 -t dist
+node scripts/api-smoke.mjs http://127.0.0.1:8000 [adminPassword]
+php scripts/sim/roulette.php
+php scripts/sim/blackjack.php
+python3 scripts/check-challenges.py <solutions-dir>
+```
+
+The simulations run the production game engines:
+
+| Game | Result | Expected |
+|---|---|---|
+| Roulette | return to player ≈ 97.3% | 36/37 |
+| Blackjack | house edge ≈ 0.35% over 12 million hands | basic strategy |
 
 ## Beach Volley
 

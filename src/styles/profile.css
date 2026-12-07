@@ -1,0 +1,44 @@
+.profile { display: grid; gap: 1.2rem; }
+.profile-hero { position: relative; border-radius: 26px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); }
+.profile-cover { height: 150px; background: radial-gradient(400px 200px at 20% 120%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%),
+  radial-gradient(500px 220px at 90% -20%, rgba(139, 92, 246, .5), transparent 70%), linear-gradient(120deg, #131c33, #0b1020); }
+.profile-id { display: grid; grid-template-columns: auto 1fr auto; gap: 1.3rem; align-items: end; padding: 0 1.6rem 1.4rem; margin-top: -56px; }
+.profile-id h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.profile-id p { margin: .2rem 0 0; }
+.bio { color: #d3d9e6; max-width: 60ch; }
+.profile-actions { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: end; }
+.avatar-upload { position: relative; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
+.avatar-overlay { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .55); opacity: 0; transition: opacity .2s; }
+.avatar-upload:hover .avatar-overlay, .avatar-upload:focus-visible .avatar-overlay, .avatar-upload:disabled .avatar-overlay { opacity: 1; }
+.profile-stats { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.profile-stats .stat b { font-size: 1.25rem; }
+.profile-tabs { justify-self: start; }
+.achievements { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .7rem; }
+.achievement { display: grid; grid-template-columns: 46px 1fr; gap: .8rem; align-items: center; padding: .8rem; border-radius: 14px; background: rgba(0, 0, 0, .2); border: 1px solid var(--line); opacity: .55; filter: grayscale(.8); }
+.achievement.on { opacity: 1; filter: none; border-color: rgba(246, 204, 120, .35); background: linear-gradient(135deg, rgba(246, 204, 120, .1), rgba(0, 0, 0, .15)); }
+.achievement div { display: grid; gap: .1rem; }
+.achievement small { color: var(--muted); font-size: .78rem; line-height: 1.35; }
+.a-icon { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.6rem; background: var(--panel-2); }
+.swatches { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.swatches button { width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+.swatches button.on { border-color: white; }
+.swatches input[type=color] { width: 40px; height: 34px; padding: 0; border: 0; background: none; cursor: pointer; }
+.gift-target { display: flex; gap: .8rem; align-items: center; }
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); justify-content: center; align-items: end; gap: 1rem; margin-bottom: 1.4rem; }
+.podium-spot { display: grid; justify-items: center; gap: .45rem; text-decoration: none; text-align: center; }
+.podium-spot b { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step { width: 100%; display: grid; place-items: center; font-size: 2rem; font-weight: 900; border-radius: 16px 16px 4px 4px; margin-top: .3rem; }
+.s1 .step { height: 130px; background: linear-gradient(180deg, rgba(246, 204, 120, .5), rgba(246, 204, 120, .08)); color: var(--gold-2); }
+.s2 .step { height: 95px; background: linear-gradient(180deg, rgba(209, 213, 219, .4), rgba(209, 213, 219, .06)); }
+.s3 .step { height: 70px; background: linear-gradient(180deg, rgba(234, 145, 85, .45), rgba(234, 145, 85, .06)); }
+.board { list-style: none; margin: 0; padding: 0; display: grid; }
+.board li { display: grid; grid-template-columns: 30px auto 1fr auto; gap: .9rem; align-items: center; padding: .65rem .4rem; border-bottom: 1px solid var(--line); }
+.board li:last-child { border-bottom: 0; }
+.board li.me { background: rgba(246, 204, 120, .07); border-radius: 12px; }
+.board a { display: grid; text-decoration: none; min-width: 0; }
+.board a b, .board a small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board small { color: var(--muted); font-size: .8rem; }
+@media (max-width: 760px) {
+  .profile-id { grid-template-columns: 1fr; justify-items: start; }
+  .profile-actions { justify-content: start; }
+}

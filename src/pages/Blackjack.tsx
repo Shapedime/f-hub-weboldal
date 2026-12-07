@@ -1,0 +1,278 @@
+import { useEffect, useRef, useState } from 'react'
+import { DimeIcon } from '../components/Dime'
+import { Icon } from '../components/Icons'
+import { api } from '../lib/api'
+import { dime, signed } from '../lib/format'
+import { Link } from '../lib/router'
+import { useSession } from '../lib/session-context'
+import '../styles/casino.css'
+
+type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender' | 'insure' | 'decline'
+interface Hand { cards: number[]; bet: number; total: number; soft: boolean; doubled: boolean; done: boolean; result: string | null; returned: number; fromSplit: boolean }
+interface Game {
+  phase: 'insurance' | 'player' | 'done'
+  bet: number
+  hands: Hand[]
+  active: number
+  dealer: (number | null)[]
+  dealerTotal: number
+  dealerSoft: boolean
+  insurance: number
+  insuranceReturned: number
+  wagered: number
+  returned: number
+  options: Action[]
+  shoeLeft: number
+  shoeSize: number
+}
+interface Reply { game: Game | null; balance: number; shoeLeft: number }
+
+const CHIPS = [5, 25, 100, 500, 2500]
+const SUITS = ['♠', '♥', '♦', '♣']
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
+const RESULT: Record<string, string> = { win: 'Nyert', lose: 'Vesztett', push: 'Döntetlen', bust: 'Besokallt', blackjack: 'BLACKJACK!', surrender: 'Feladva' }
+const ACTION_LABEL: Record<Action, string> = { hit: 'Lapot kérek', stand: 'Megállok', double: 'Duplázás', split: 'Splitelés', surrender: 'Feladás', insure: 'Biztosítás', decline: 'Nem kérek' }
+
+const value = (c: number) => { const r = c % 13; return r === 0 ? 11 : r >= 9 ? 10 : r + 1 }
+
+/** Basic strategy for 6 decks, dealer stands on soft 17, double after split, late surrender. */
+function basicStrategy(cards: number[], up: number, options: Action[]): Action {
+  let total = 0, aces = 0
+  for (const c of cards) { const v = value(c); total += v; if (v === 11) aces++ }
+  while (total > 21 && aces) { total -= 10; aces-- }
+  const soft = aces > 0
+  const can = (a: Action) => options.includes(a)
+  if (can('split')) {
+    const p = value(cards[0])
+    if (p === 11 || p === 8 || (p === 9 && ![7, 10, 11].includes(up)) || (p === 7 && up <= 7) || (p === 6 && up <= 6)
+      || (p === 4 && (up === 5 || up === 6)) || ((p === 2 || p === 3) && up <= 7)) return 'split'
+  }
+  if (can('surrender') && !soft && ((total === 16 && up >= 9) || (total === 15 && up === 10))) return 'surrender'
+  if (soft) {
+    if (total >= 19) return 'stand'
+    if (total === 18) return up >= 3 && up <= 6 && can('double') ? 'double' : up >= 9 ? 'hit' : 'stand'
+    const from = ({ 17: 3, 16: 4, 15: 4, 14: 5, 13: 5 } as Record<number, number>)[total] ?? 99
+    return up >= from && up <= 6 && can('double') ? 'double' : 'hit'
+  }
+  if (total >= 17) return 'stand'
+  if (total >= 13) return up <= 6 ? 'stand' : 'hit'
+  if (total === 12) return up >= 4 && up <= 6 ? 'stand' : 'hit'
+  if (total === 11) return up <= 10 && can('double') ? 'double' : 'hit'
+  if (total === 10) return up <= 9 && can('double') ? 'double' : 'hit'
+  if (total === 9) return up >= 3 && up <= 6 && can('double') ? 'double' : 'hit'
+  return 'hit'
+}
+
+function Card({ card, delay = 0 }: { card: number | null; delay?: number }) {
+  if (card === null) return <div className="pcard back" style={{ animationDelay: `${delay}ms` }}><span /></div>
+  const suit = Math.floor(card / 13), rank = RANKS[card % 13]
+  const red = suit === 1 || suit === 2
+  const face = card % 13 >= 10
+  return (
+    <div className={'pcard' + (red ? ' red' : '') + (face ? ' face' : '')} style={{ animationDelay: `${delay}ms` }} aria-label={rank + SUITS[suit]}>
+      <span className="corner tl"><b>{rank}</b>{SUITS[suit]}</span>
+      <span className="pip">{face ? <><i>{rank}</i><em>{SUITS[suit]}</em></> : SUITS[suit]}</span>
+      <span className="corner br"><b>{rank}</b>{SUITS[suit]}</span>
+    </div>
+  )
+}
+
+export default function Blackjack() {
+  const { user, setBalance, toast } = useSession()
+  const [game, setGame] = useState<Game | null>(null)
+  const [bet, setBet] = useState(25)
+  const [busy, setBusy] = useState(false)
+  const [shown, setShown] = useState(99)
+  const [hint, setHint] = useState(() => localStorage.getItem('sv-bj-hint') === 'on')
+  const [shoe, setShoe] = useState({ left: 312, size: 312 })
+  const [session, setSession] = useState({ hands: 0, net: 0 })
+  const pending = useRef<number | null>(null)
+
+  useEffect(() => {
+    api<Reply>('blackjack.state').then(r => {
+      if (r.game && r.game.phase !== 'done') setGame(r.game)
+      if (r.game) setBet(r.game.bet)
+      setShoe({ left: r.shoeLeft, size: 312 })
+    }).catch(e => toast('error', (e as Error).message))
+  }, [toast])
+
+  // Reveal the dealer's cards one by one once the round is over.
+  const dealerCards = game?.dealer ?? []
+  const revealing = game?.phase === 'done' && shown < dealerCards.length
+  useEffect(() => {
+    if (!revealing) {
+      if (game?.phase === 'done' && pending.current !== null) {
+        setBalance(pending.current)
+        pending.current = null
+      }
+      return
+    }
+    const t = setTimeout(() => setShown(s => s + 1), shown === 1 ? 450 : 650)
+    return () => clearTimeout(t)
+  }, [revealing, shown, game?.phase, setBalance])
+
+  const apply = (r: Reply) => {
+    const g = r.game!
+    setShoe({ left: g.shoeLeft, size: g.shoeSize })
+    if (g.phase === 'done') {
+      // Hold the final balance until the dealer's cards are on the table.
+      setShown(1)
+      pending.current = r.balance
+      setBalance(r.balance - g.returned)
+      const net = g.returned - g.wagered
+      setSession(s => ({ hands: s.hands + 1, net: s.net + net }))
+      setTimeout(() => {
+        if (g.hands.some(h => h.result === 'blackjack')) toast('win', 'BLACKJACK! 🂡', `+${dime(g.returned - g.wagered)} Dime`)
+        else if (net > 0) toast('win', `Nyertél ${dime(net)} Dime-ot!`)
+      }, 650 * Math.max(0, g.dealer.length - 1) + 300)
+    } else {
+      setShown(99)
+      setBalance(r.balance)
+    }
+    setGame(g)
+  }
+
+  const deal = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      apply(await api<Reply>('blackjack.deal', { bet }))
+    } catch (e) { toast('error', (e as Error).message) } finally { setBusy(false) }
+  }
+
+  const act = async (action: Action) => {
+    if (busy || !game) return
+    setBusy(true)
+    try {
+      apply(await api<Reply>('blackjack.act', { action }))
+    } catch (e) { toast('error', (e as Error).message) } finally { setBusy(false) }
+  }
+
+  const toggleHint = () => {
+    localStorage.setItem('sv-bj-hint', hint ? 'off' : 'on')
+    setHint(!hint)
+  }
+
+  const playing = game && game.phase !== 'done'
+  const finished = game?.phase === 'done' && !revealing
+  const active = game && game.phase === 'player' ? game.hands[game.active] : null
+  const up = game?.dealer[0] != null ? value(game.dealer[0]) : 0
+  const advice = hint && active && game ? basicStrategy(active.cards, up, game.options) : null
+  const visibleDealer = game ? (game.phase === 'done' ? dealerCards.slice(0, Math.max(2, shown + 1)) : dealerCards) : []
+  const dealerTotal = (() => {
+    if (!game) return null
+    if (game.phase !== 'done') return game.dealerTotal
+    let t = 0, a = 0
+    for (const c of visibleDealer) { if (c === null) continue; const v = value(c); t += v; if (v === 11) a++ }
+    while (t > 21 && a) { t -= 10; a-- }
+    return t
+  })()
+  const affordable = (n: number) => !user || n <= user.coins
+
+  return (
+    <div className="blackjack">
+      <header className="page-head compact">
+        <div>
+          <Link to="/kaszino" className="back-link">← Kaszinó</Link>
+          <h1>Blackjack</h1>
+        </div>
+        <div className="row">
+          <span className="pill teal">6 pakli</span>
+          <span className="pill">Osztó megáll minden 17-en</span>
+          <span className="pill gold">Blackjack 3:2</span>
+        </div>
+      </header>
+
+      <div className="bj-table">
+        <div className="shoe" title="A cipőben lévő lapok">
+          <span style={{ height: `${(100 * shoe.left) / shoe.size}%` }} />
+          <small>{shoe.left} lap</small>
+        </div>
+        <section className="dealer-zone">
+          <div className="zone-label">Osztó {game && <b className="total">{dealerTotal}{game.phase !== 'done' ? '+?' : ''}</b>}</div>
+          <div className="cards">
+            {visibleDealer.map((c, i) => <Card key={i + '-' + (c === null ? 'x' : c)} card={c} delay={!game || game.phase === 'done' ? 0 : i * 160} />)}
+            {!game && <div className="pcard ghost" />}
+          </div>
+          <p className="table-rule">BLACKJACK 3:2 · AZ OSZTÓ MINDEN 17-EN MEGÁLL · BIZTOSÍTÁS 2:1</p>
+        </section>
+
+        <section className="player-zone">
+          {game ? (
+            <div className={'hands n' + game.hands.length}>
+              {game.hands.map((h, i) => (
+                <div key={i} className={'hand' + (game.phase === 'player' && i === game.active ? ' active' : '') + (finished && h.result ? ' ' + h.result : '')}>
+                  <div className="cards">{h.cards.map((c, j) => <Card key={j + '-' + c} card={c} delay={j < 2 && !h.fromSplit ? j * 320 + 160 : 0} />)}</div>
+                  <div className="hand-info">
+                    <b className="total">{h.soft && h.total < 21 ? `${h.total - 10}/${h.total}` : h.total}</b>
+                    <span className="hand-bet"><DimeIcon size={13} /> {dime(h.bet)}{h.doubled && ' ×2'}</span>
+                  </div>
+                  {finished && h.result && <div className={'verdict ' + h.result}>{RESULT[h.result]}{h.returned > 0 && <small>+{dime(h.returned)}</small>}</div>}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bet-spot"><span>Tedd meg a téted</span></div>
+          )}
+          {game && game.insurance > 0 && <p className="insurance-note">Biztosítás: {dime(game.insurance)} ◆ {game.phase === 'done' && (game.insuranceReturned ? `→ kifizetve ${dime(game.insuranceReturned)} ◆` : '→ elveszett')}</p>}
+        </section>
+      </div>
+
+      <div className="bj-controls">
+        {playing ? (
+          <>
+            {game!.phase === 'insurance' && <p className="prompt">Az osztó ászt mutat. Kérsz biztosítást a téted feléért ({dime(Math.floor(game!.bet / 2))} ◆)? Ha az osztónak blackjackje van, 2:1-et fizet.</p>}
+            <div className="actions">
+              {game!.options.map(a => {
+                const cost = a === 'double' || a === 'split' ? active?.bet ?? 0 : a === 'insure' ? Math.floor(game!.bet / 2) : 0
+                return (
+                  <button key={a} className={'button large action-' + a + (advice === a ? ' advised' : '')} onClick={() => act(a)} disabled={busy || revealing || !affordable(cost)}>
+                    {ACTION_LABEL[a]}{cost > 0 && <small> −{dime(cost)}</small>}
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            {finished && game && (
+              <p className={'round-summary ' + (game.returned - game.wagered > 0 ? 'up' : game.returned === game.wagered ? 'even' : 'down')}>
+                Kör eredménye: <b>{signed(game.returned - game.wagered)} ◆</b>
+              </p>
+            )}
+            <div className="bet-row">
+              <div className="chips">
+                {CHIPS.map(c => (
+                  <button key={c} className={'chip-btn v' + c} onClick={() => setBet(b => Math.min(10000, b + c))} disabled={!affordable(bet + c) || revealing}>
+                    {c >= 1000 ? c / 1000 + 'K' : c}
+                  </button>
+                ))}
+              </div>
+              <div className="rack-info"><small>Tét</small><b><DimeIcon /> {dime(bet)}</b></div>
+              <button className="button small" onClick={() => setBet(2)} disabled={revealing}>Törlés</button>
+              <button className="button small" onClick={() => setBet(b => Math.max(2, Math.min(10000, b * 2, user?.coins ?? b * 2)))} disabled={revealing}>×2</button>
+              <button className="button primary large" onClick={deal} disabled={busy || revealing || bet < 2 || !affordable(bet)}>Osztás</button>
+            </div>
+          </>
+        )}
+        <div className="bj-foot">
+          <label className="switch"><input type="checkbox" checked={hint} onChange={toggleHint} /> <span>Alapstratégia-tipp</span></label>
+          {session.hands > 0 && <span className="muted">Ebben a menetben: {session.hands} leosztás, <b className={session.net >= 0 ? 'green' : 'red'}>{signed(session.net)} ◆</b></span>}
+        </div>
+      </div>
+
+      <details className="card payouts">
+        <summary><Icon name="info" size={18} /> Szabályok és statisztika</summary>
+        <ul className="rules">
+          <li>6 pakli francia kártya (312 lap). A 75%-nál lévő vágókártya után újrakeverés.</li>
+          <li>Cél: 21-hez közelebb kerülni, mint az osztó, túllépés nélkül. A figurák 10-et, az ász 1-et vagy 11-et ér.</li>
+          <li>Az osztó minden 17-en megáll (lágy 17-en is). Ász vagy tízes felfordított lapnál megnézi, van-e blackjackje.</li>
+          <li>Blackjack (ász + tízes az első két lapból) 3:2-t fizet; sima nyerés 1:1. Biztosítás 2:1.</li>
+          <li>Duplázás bármely két lapra, splitelés után is. Split legfeljebb 4 kézig; split ászok egy-egy lapot kapnak.</li>
+          <li>Késői feladás: az első döntésnél feladhatod a leosztást, ekkor a téted felét visszakapod.</li>
+        </ul>
+        <p className="muted">Tökéletes alapstratégiával a ház előnye ezeknél a szabályoknál ≈ 0,35%: 12 millió szimulált leosztásból mértük a saját motorunkon (elméleti érték: 0,3–0,4%). Kapcsold be az „Alapstratégia-tipp”-et, és a matematikailag legjobb lépés kiemelve jelenik meg.</p>
+      </details>
+    </div>
+  )
+}

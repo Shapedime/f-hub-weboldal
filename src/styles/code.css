@@ -1,0 +1,70 @@
+.code-progress { display: flex; align-items: center; gap: 1.2rem; padding: 1rem 1.3rem; }
+.code-progress > div:last-child { display: grid; gap: .2rem; }
+.progress-ring { --p: 0%; width: 78px; height: 78px; border-radius: 50%; display: grid; place-content: center; grid-auto-flow: column; align-items: baseline;
+  background: radial-gradient(circle, var(--bg-2) 58%, transparent 59%), conic-gradient(var(--teal) var(--p), var(--line-2) 0); }
+.progress-ring b { font-size: 1.5rem; } .progress-ring small { color: var(--muted); }
+.level { margin-bottom: 2.2rem; }
+.level-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1rem; }
+.level-head h2 { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; font-size: 1.5rem; }
+.level-head p { margin: .3rem 0 0; }
+.challenge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .9rem; }
+.challenge-card { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: .9rem; align-items: start; padding: 1rem 1.1rem; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); text-decoration: none; transition: transform .15s, border-color .15s; }
+.challenge-card:hover { transform: translateY(-2px); border-color: var(--line-2); }
+.challenge-card h3 { font-size: 1.05rem; margin-bottom: .2rem; }
+.challenge-card p { margin: 0 0 .3rem; color: #c3cad9; font-size: .9rem; line-height: 1.4; }
+.challenge-card small { font-size: .75rem; }
+.challenge-no { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-weight: 800; color: var(--teal); font-size: 1.1rem; opacity: .8; }
+.challenge-card .reward { display: inline-flex; gap: .25rem; align-items: center; font-weight: 800; color: var(--gold); font-size: .9rem; }
+.challenge-card.solved { border-color: rgba(52, 211, 153, .4); background: linear-gradient(135deg, rgba(52, 211, 153, .08), var(--panel)); }
+.solved-badge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #022c22; }
+.level-medium .challenge-no { color: #60a5fa; }
+.level-hard .challenge-no { color: var(--pink); }
+.level-pro .challenge-card { padding: 1.6rem; border: 1px solid transparent; background: linear-gradient(#0d1324, #0d1324) padding-box, linear-gradient(120deg, var(--gold), var(--pink), var(--violet), var(--teal)) border-box; }
+.level-pro .challenge-card h3 { font-size: 1.5rem; }
+.level-pro .challenge-no { font-size: 2rem; color: var(--gold); }
+.level-pro .level-head h2 { background: linear-gradient(90deg, var(--gold), var(--pink), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; text-transform: uppercase; letter-spacing: .02em; }
+.level-pro .level-head h2 .pill { -webkit-text-fill-color: var(--gold); }
+
+.solve-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.2rem; align-items: start; }
+.statement { display: grid; gap: .3rem; position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow: auto; }
+.statement p, .statement li { color: #d3d9e6; margin: .3rem 0; }
+.statement ul { margin: .2rem 0 .6rem; padding-left: 1.2rem; }
+.statement code, .tests code, .hint code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .88em; padding: .1rem .35rem; border-radius: 6px; background: rgba(255, 255, 255, .08); color: var(--gold-2); }
+.statement h3 { margin: 1rem 0 .4rem; font-size: 1rem; }
+.statement > .button { justify-self: start; margin-top: .4rem; }
+.hint { padding: .7rem .9rem; border-radius: 12px; background: rgba(45, 212, 191, .08); border: 1px solid rgba(45, 212, 191, .3); font-size: .92rem; }
+.tests { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.tests li { display: grid; grid-template-columns: 22px 1fr; gap: .5rem; padding: .5rem .6rem; border-radius: 10px; background: rgba(0, 0, 0, .2); font-size: .9rem; }
+.tests li.ok { background: rgba(52, 211, 153, .1); } .tests li.ok .dot { color: var(--green); }
+.tests li.fail { background: rgba(240, 82, 82, .1); } .tests li.fail .dot { color: var(--red); }
+.tests .dot { font-weight: 900; text-align: center; }
+.tests small { color: var(--muted); }
+.diff { display: grid; gap: .2rem; margin-top: .3rem; font-size: .82rem; }
+.diff code { white-space: pre-wrap; word-break: break-all; }
+.workbench { display: grid; gap: .9rem; }
+.editor { display: grid; grid-template-columns: auto 1fr; height: 440px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line-2); background: #0a0f1c; box-shadow: inset 0 2px 20px rgba(0, 0, 0, .4); }
+.editor, .editor textarea, .editor pre { font: 14.5px/1.6 ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace; tab-size: 4; }
+.gutter { overflow: hidden; padding: 14px 10px 14px 14px; text-align: right; color: #475069; background: rgba(255, 255, 255, .02); border-right: 1px solid var(--line); user-select: none; display: flex; flex-direction: column; }
+.editor-body { position: relative; overflow: hidden; }
+.editor pre, .editor textarea { position: absolute; inset: 0; margin: 0; padding: 14px; white-space: pre; overflow: auto; border: 0; }
+.editor pre { color: #dfe6f5; pointer-events: none; overflow: hidden; }
+.editor textarea { background: transparent; color: transparent; caret-color: var(--gold); resize: none; outline: none; }
+.editor textarea::selection { background: rgba(246, 204, 120, .3); color: transparent; }
+.tk-keyword { color: #c792ea; } .tk-string { color: #c3e88d; } .tk-number { color: #f78c6c; } .tk-comment { color: #5d6a86; font-style: italic; }
+.tk-constant { color: #ff9cac; } .tk-builtin { color: #82aaff; } .tk-call { color: #ffcb6b; }
+.run-bar { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+.kbd-hint { font-size: .8rem; }
+.run-bar .button.ghost { margin-left: auto; }
+.console { min-height: 90px; padding: .9rem 1rem; border-radius: 14px; background: #060912; border: 1px solid var(--line); font-size: .92rem; display: grid; gap: .5rem; align-content: start; }
+.console pre { margin: 0; white-space: pre-wrap; font: 13px/1.5 ui-monospace, Consolas, monospace; color: #c9d0e0; max-height: 180px; overflow: auto; }
+.console pre.err { color: #ffb4b4; }
+.console.passed { border-color: rgba(52, 211, 153, .5); background: linear-gradient(135deg, rgba(52, 211, 153, .1), #060912); }
+.console.errored { border-color: rgba(240, 82, 82, .5); }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 300; overflow: hidden; }
+.confetti i { position: absolute; top: -20px; width: 9px; height: 16px; border-radius: 2px; animation: confetti 2.6s cubic-bezier(.2, .6, .4, 1) forwards; }
+@keyframes confetti { to { transform: translateY(110vh) rotate(720deg); opacity: .7; } }
+@media (max-width: 980px) {
+  .solve-grid { grid-template-columns: 1fr; }
+  .statement { position: static; max-height: none; }
+  .editor { height: 360px; }
+}

@@ -1,0 +1,603 @@
+[
+ {
+  "id": "b01",
+  "level": "beginner",
+  "title": "Helló, világ!",
+  "summary": "Az első programod.",
+  "description": "Minden programozó ezzel kezd. Írasd ki pontosan ezt a szöveget:\n\n`Hello, World!`\n\nA kiíráshoz a `print()` függvényt használd.",
+  "starter": "# Írd ide a kódodat\n",
+  "hint": "print(\"valami\") kiírja a zárójelben lévő szöveget.",
+  "tests": [
+   {
+    "label": "Kiírja: Hello, World!",
+    "out": "Hello, World!"
+   }
+  ]
+ },
+ {
+  "id": "b02",
+  "level": "beginner",
+  "title": "Egy meg egy",
+  "summary": "Számolj Pythonnal.",
+  "description": "Írasd ki az `1 + 1` művelet eredményét. Ne a kész számot írd be: a Python számolja ki!",
+  "starter": "# Számold ki és írd ki: 1 + 1\n",
+  "hint": "A print-be műveletet is írhatsz: print(3 * 4)",
+  "tests": [
+   {
+    "label": "Kiírja az eredményt",
+    "out": "2"
+   },
+   {
+    "label": "A Python végzi az összeadást",
+    "check": "'+' in SOURCE"
+   }
+  ]
+ },
+ {
+  "id": "b03",
+  "level": "beginner",
+  "title": "Két szám összege",
+  "summary": "Olvass be adatot.",
+  "description": "A program olvasson be két egész számot (két külön `input()` hívással, mindkettő külön sorban érkezik), majd írja ki az összegüket.\n\nPéldául a `3` és `4` bemenetre a kimenet: `7`.",
+  "starter": "a = int(input())\n# olvasd be a második számot is, és írd ki az összeget\n",
+  "hint": "Az input() szöveget ad vissza; az int() alakítja számmá.",
+  "tests": [
+   {
+    "label": "3 + 4",
+    "stdin": [
+     "3",
+     "4"
+    ],
+    "out": "7"
+   },
+   {
+    "label": "-5 + 12",
+    "stdin": [
+     "-5",
+     "12"
+    ],
+    "out": "7"
+   },
+   {
+    "label": "100 + 250",
+    "stdin": [
+     "100",
+     "250"
+    ],
+    "out": "350"
+   }
+  ]
+ },
+ {
+  "id": "b04",
+  "level": "beginner",
+  "title": "Páros vagy páratlan?",
+  "summary": "Az első függvényed.",
+  "description": "Írj egy `paros(n)` függvényt, ami `True`-t ad vissza, ha `n` páros, különben `False`-t.",
+  "starter": "def paros(n):\n    # térj vissza True vagy False értékkel\n    pass\n",
+  "hint": "A % (maradékos osztás) segít: 7 % 2 == 1",
+  "tests": [
+   {
+    "label": "paros(4)",
+    "call": "paros(4)",
+    "expect": "True"
+   },
+   {
+    "label": "paros(7)",
+    "call": "paros(7)",
+    "expect": "False"
+   },
+   {
+    "label": "paros(0)",
+    "call": "paros(0)",
+    "expect": "True"
+   },
+   {
+    "label": "paros(-3)",
+    "call": "paros(-3)",
+    "expect": "False"
+   }
+  ]
+ },
+ {
+  "id": "b05",
+  "level": "beginner",
+  "title": "A nagyobbik",
+  "summary": "Döntések if-fel.",
+  "description": "Írj egy `nagyobb(a, b)` függvényt, ami a két szám közül a nagyobbat adja vissza. Ha egyenlők, bármelyiket.",
+  "starter": "def nagyobb(a, b):\n    pass\n",
+  "hint": "if a > b: return a",
+  "tests": [
+   {
+    "label": "nagyobb(3, 9)",
+    "call": "nagyobb(3, 9)",
+    "expect": "9"
+   },
+   {
+    "label": "nagyobb(10, 2)",
+    "call": "nagyobb(10, 2)",
+    "expect": "10"
+   },
+   {
+    "label": "nagyobb(-4, -8)",
+    "call": "nagyobb(-4, -8)",
+    "expect": "-4"
+   },
+   {
+    "label": "nagyobb(5, 5)",
+    "call": "nagyobb(5, 5)",
+    "expect": "5"
+   }
+  ]
+ },
+ {
+  "id": "b06",
+  "level": "beginner",
+  "title": "Számolj tízig",
+  "summary": "Az első ciklusod.",
+  "description": "Írasd ki a számokat 1-től 10-ig, mindegyiket külön sorba. Használj ciklust!",
+  "starter": "# for i in range(...):\n",
+  "hint": "range(1, 11) az 1, 2, …, 10 számokat adja.",
+  "tests": [
+   {
+    "label": "1-től 10-ig",
+    "out": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10"
+   },
+   {
+    "label": "Ciklust használ",
+    "check": "'for' in SOURCE or 'while' in SOURCE"
+   }
+  ]
+ },
+ {
+  "id": "b07",
+  "level": "beginner",
+  "title": "Lista összege",
+  "summary": "Járj be egy listát.",
+  "description": "Írj egy `osszeg(lista)` függvényt, ami visszaadja a számokat tartalmazó lista elemeinek összegét. Üres listára 0 a helyes válasz.",
+  "starter": "def osszeg(lista):\n    eredmeny = 0\n    # adj hozzá minden elemet\n    return eredmeny\n",
+  "hint": "for x in lista: eredmeny += x",
+  "tests": [
+   {
+    "label": "[1, 2, 3, 4]",
+    "call": "osszeg([1, 2, 3, 4])",
+    "expect": "10"
+   },
+   {
+    "label": "üres lista",
+    "call": "osszeg([])",
+    "expect": "0"
+   },
+   {
+    "label": "[-5, 5, 10]",
+    "call": "osszeg([-5, 5, 10])",
+    "expect": "10"
+   }
+  ]
+ },
+ {
+  "id": "b08",
+  "level": "beginner",
+  "title": "Tükörírás",
+  "summary": "Szövegek kezelése.",
+  "description": "Írj egy `fordit(s)` függvényt, ami a kapott szöveget visszafelé adja vissza.\n\nPélda: `fordit(\"alma\")` → `\"amla\"`",
+  "starter": "def fordit(s):\n    pass\n",
+  "hint": "A szeletelés (slicing) trükkje: s[::-1]",
+  "tests": [
+   {
+    "label": "alma",
+    "call": "fordit('alma')",
+    "expect": "'amla'"
+   },
+   {
+    "label": "ShapeVerse",
+    "call": "fordit('ShapeVerse')",
+    "expect": "'esreVepahS'"
+   },
+   {
+    "label": "üres szöveg",
+    "call": "fordit('')",
+    "expect": "''"
+   }
+  ]
+ },
+ {
+  "id": "b09",
+  "level": "beginner",
+  "title": "Magánhangzó-számláló",
+  "summary": "Karakterek vizsgálata.",
+  "description": "Írj egy `maganhangzok(s)` függvényt, ami megszámolja a magyar magánhangzókat a szövegben (a, á, e, é, i, í, o, ó, ö, ő, u, ú, ü, ű). A kis- és nagybetű nem számít.",
+  "starter": "def maganhangzok(s):\n    pass\n",
+  "hint": "Tárold a magánhangzókat egy szövegben, és nézd meg: if betu in \"aáeé…\"",
+  "tests": [
+   {
+    "label": "alma",
+    "call": "maganhangzok('alma')",
+    "expect": "2"
+   },
+   {
+    "label": "Árvíztűrő tükörfúrógép",
+    "call": "maganhangzok('Árvíztűrő tükörfúrógép')",
+    "expect": "9"
+   },
+   {
+    "label": "xyz",
+    "call": "maganhangzok('xyz')",
+    "expect": "0"
+   }
+  ]
+ },
+ {
+  "id": "b10",
+  "level": "beginner",
+  "title": "FizzBuzz-mini",
+  "summary": "A klasszikus interjúfeladat.",
+  "description": "Írj egy `fizzbuzz(n)` függvényt, ami:\n- `\"FizzBuzz\"`-t ad vissza, ha `n` osztható 3-mal és 5-tel is,\n- `\"Fizz\"`-t, ha csak 3-mal,\n- `\"Buzz\"`-t, ha csak 5-tel,\n- különben magát a számot szövegként (pl. `\"7\"`).",
+  "starter": "def fizzbuzz(n):\n    pass\n",
+  "hint": "Először a 15-tel oszthatóságot vizsgáld!",
+  "tests": [
+   {
+    "label": "3",
+    "call": "fizzbuzz(3)",
+    "expect": "'Fizz'"
+   },
+   {
+    "label": "10",
+    "call": "fizzbuzz(10)",
+    "expect": "'Buzz'"
+   },
+   {
+    "label": "30",
+    "call": "fizzbuzz(30)",
+    "expect": "'FizzBuzz'"
+   },
+   {
+    "label": "7",
+    "call": "fizzbuzz(7)",
+    "expect": "'7'"
+   }
+  ]
+ },
+ {
+  "id": "m01",
+  "level": "medium",
+  "title": "Palindrom-vadász",
+  "summary": "Előre és hátra ugyanaz.",
+  "description": "Írj egy `palindrom(s)` függvényt, ami `True`-t ad, ha a szöveg visszafelé olvasva is ugyanaz. A szóközöket, írásjeleket és a kis-/nagybetűt hagyd figyelmen kívül (csak a betűk és számjegyek számítanak).\n\nPélda: `\"Indul a görög aludni\"` → `True`",
+  "starter": "def palindrom(s):\n    pass\n",
+  "hint": "Előbb szűrd ki a betűket: [c.lower() for c in s if c.isalnum()]",
+  "tests": [
+   {
+    "label": "Indul a görög aludni",
+    "call": "palindrom('Indul a görög aludni')",
+    "expect": "True"
+   },
+   {
+    "label": "Géza, kék az ég!",
+    "call": "palindrom('Géza, kék az ég!')",
+    "expect": "True"
+   },
+   {
+    "label": "ShapeVerse",
+    "call": "palindrom('ShapeVerse')",
+    "expect": "False"
+   },
+   {
+    "label": "12321",
+    "call": "palindrom('12321')",
+    "expect": "True"
+   }
+  ]
+ },
+ {
+  "id": "m02",
+  "level": "medium",
+  "title": "Prímteszt",
+  "summary": "Csak 1-gyel és önmagával.",
+  "description": "Írj egy `prim(n)` függvényt, ami eldönti, hogy `n` prímszám-e. Az 1 és a negatív számok nem prímek. Legyen elég gyors nagy számokra is (pl. 1 000 003)!",
+  "starter": "def prim(n):\n    pass\n",
+  "hint": "Elég a négyzetgyökéig vizsgálni az osztókat.",
+  "tests": [
+   {
+    "label": "prim(1)",
+    "call": "prim(1)",
+    "expect": "False"
+   },
+   {
+    "label": "prim(2)",
+    "call": "prim(2)",
+    "expect": "True"
+   },
+   {
+    "label": "prim(91)",
+    "call": "prim(91)",
+    "expect": "False"
+   },
+   {
+    "label": "prim(97)",
+    "call": "prim(97)",
+    "expect": "True"
+   },
+   {
+    "label": "prim(1000003)",
+    "call": "prim(1000003)",
+    "expect": "True"
+   },
+   {
+    "label": "prim(-7)",
+    "call": "prim(-7)",
+    "expect": "False"
+   }
+  ]
+ },
+ {
+  "id": "m03",
+  "level": "medium",
+  "title": "Fibonacci-sorozat",
+  "summary": "0, 1, 1, 2, 3, 5, 8…",
+  "description": "Írj egy `fib(n)` függvényt, ami a Fibonacci-sorozat n-edik elemét adja vissza, ahol `fib(0) = 0` és `fib(1) = 1`. Vigyázz: `fib(80)`-ra is gyorsan kell válaszolnia!",
+  "starter": "def fib(n):\n    pass\n",
+  "hint": "Egyszerű rekurzióval exponenciálisan lassú. Próbáld ciklussal, két változóval!",
+  "tests": [
+   {
+    "label": "fib(0)",
+    "call": "fib(0)",
+    "expect": "0"
+   },
+   {
+    "label": "fib(1)",
+    "call": "fib(1)",
+    "expect": "1"
+   },
+   {
+    "label": "fib(10)",
+    "call": "fib(10)",
+    "expect": "55"
+   },
+   {
+    "label": "fib(80)",
+    "call": "fib(80)",
+    "expect": "23416728348467685"
+   }
+  ]
+ },
+ {
+  "id": "m04",
+  "level": "medium",
+  "title": "Szógyakoriság",
+  "summary": "Szótárak (dict) használata.",
+  "description": "Írj egy `gyakorisag(szoveg)` függvényt, ami egy szótárat ad vissza: kulcs a szó (kisbetűsen), érték az előfordulások száma. A szavakat szóközök választják el, a szavak végéről a `.,!?;:` írásjeleket hagyd le.\n\nPélda: `\"Alma, körte, alma!\"` → `{\"alma\": 2, \"körte\": 1}`",
+  "starter": "def gyakorisag(szoveg):\n    eredmeny = {}\n    return eredmeny\n",
+  "hint": "szo.strip(\".,!?;:\").lower()",
+  "tests": [
+   {
+    "label": "Alma, körte, alma! Szilva alma.",
+    "call": "gyakorisag('Alma, körte, alma! Szilva alma.')",
+    "expect": "{'alma': 3, 'körte': 1, 'szilva': 1}"
+   },
+   {
+    "label": "egy szó",
+    "call": "gyakorisag('Python')",
+    "expect": "{'python': 1}"
+   },
+   {
+    "label": "üres",
+    "call": "gyakorisag('')",
+    "expect": "{}"
+   }
+  ]
+ },
+ {
+  "id": "m05",
+  "level": "medium",
+  "title": "Rekurzív faktoriális",
+  "summary": "A függvény, ami önmagát hívja.",
+  "description": "Írj egy `faktorialis(n)` függvényt **rekurzióval** (a függvény hívja önmagát, ciklus nélkül). `faktorialis(0) = 1`, `faktorialis(5) = 120`.",
+  "starter": "def faktorialis(n):\n    pass\n",
+  "hint": "n! = n * (n-1)!, és a leállási feltétel: 0! = 1",
+  "tests": [
+   {
+    "label": "0!",
+    "call": "faktorialis(0)",
+    "expect": "1"
+   },
+   {
+    "label": "5!",
+    "call": "faktorialis(5)",
+    "expect": "120"
+   },
+   {
+    "label": "20!",
+    "call": "faktorialis(20)",
+    "expect": "2432902008176640000"
+   },
+   {
+    "label": "Rekurziót használ, ciklust nem",
+    "check": "len(re.findall(r'\\bfaktorialis\\s*\\(', SOURCE)) >= 2 and not re.search(r'\\b(for|while)\\b', SOURCE)"
+   }
+  ]
+ },
+ {
+  "id": "h01",
+  "level": "hard",
+  "title": "Anagramma-csoportok",
+  "summary": "Rendezés és csoportosítás.",
+  "description": "Írj egy `csoportok(szavak)` függvényt, ami a szavakat anagramma-csoportokba rendezi (két szó anagramma, ha ugyanazokból a betűkből áll).\n\n- A csoportok sorrendje az első előfordulásuk sorrendje legyen.\n- Egy csoporton belül a szavak az eredeti sorrendben szerepeljenek.\n\nPélda: `[\"eat\", \"tea\", \"tan\", \"ate\", \"nat\", \"bat\"]` → `[[\"eat\", \"tea\", \"ate\"], [\"tan\", \"nat\"], [\"bat\"]]`",
+  "starter": "def csoportok(szavak):\n    pass\n",
+  "hint": "A sorted(\"tea\") == sorted(\"eat\") — ez jó kulcs egy szótárhoz.",
+  "tests": [
+   {
+    "label": "példa",
+    "call": "csoportok(['eat', 'tea', 'tan', 'ate', 'nat', 'bat'])",
+    "expect": "[['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]"
+   },
+   {
+    "label": "üres",
+    "call": "csoportok([])",
+    "expect": "[]"
+   },
+   {
+    "label": "magyar szavak",
+    "call": "csoportok(['kar', 'rák', 'ark', 'rak', 'kár'])",
+    "expect": "[['kar', 'ark', 'rak'], ['rák', 'kár']]"
+   }
+  ]
+ },
+ {
+  "id": "h02",
+  "level": "hard",
+  "title": "Zárójel-ellenőr",
+  "summary": "Verem (stack) adatszerkezet.",
+  "description": "Írj egy `helyes(s)` függvényt, ami eldönti, hogy a szövegben a `()`, `[]` és `{}` zárójelek helyesen vannak-e párosítva és egymásba ágyazva. Minden más karaktert hagyj figyelmen kívül.\n\n`\"{[()()]}\"` → `True`, `\"([)]\"` → `False`, `\"(()\"` → `False`",
+  "starter": "def helyes(s):\n    verem = []\n    pass\n",
+  "hint": "Nyitó zárójelnél tedd a verembe, csukónál vedd ki a tetejét és ellenőrizd a párt.",
+  "tests": [
+   {
+    "label": "{[()()]}",
+    "call": "helyes('{[()()]}')",
+    "expect": "True"
+   },
+   {
+    "label": "([)]",
+    "call": "helyes('([)]')",
+    "expect": "False"
+   },
+   {
+    "label": "(()",
+    "call": "helyes('(()')",
+    "expect": "False"
+   },
+   {
+    "label": "kód",
+    "call": "helyes('def f(x): return [x*2 for x in {1, 2}]')",
+    "expect": "True"
+   },
+   {
+    "label": "())(",
+    "call": "helyes('())(')",
+    "expect": "False"
+   },
+   {
+    "label": "üres",
+    "call": "helyes('')",
+    "expect": "True"
+   }
+  ]
+ },
+ {
+  "id": "h03",
+  "level": "hard",
+  "title": "Labirintus",
+  "summary": "Szélességi keresés (BFS).",
+  "description": "Kapsz egy rácsot szövegek listájaként: `S` a start, `C` a cél, `#` fal, `.` szabad mező. Fel, le, balra és jobbra léphetsz. Írj egy `legrovidebb(racs)` függvényt, ami a legrövidebb út lépésszámát adja vissza S-től C-ig, vagy `-1`-et, ha nincs út.",
+  "starter": "from collections import deque\n\ndef legrovidebb(racs):\n    pass\n",
+  "hint": "BFS: sorból (deque) vedd ki a mezőket, és jegyezd fel a már meglátogatottakat.",
+  "tests": [
+   {
+    "label": "egyszerű",
+    "call": "legrovidebb(['S..', '.#.', '..C'])",
+    "expect": "4"
+   },
+   {
+    "label": "kerülő út",
+    "call": "legrovidebb(['S#.....', '.#.###.', '.#...#.', '.###.#.', '.....#C'])",
+    "expect": "22"
+   },
+   {
+    "label": "nincs út",
+    "call": "legrovidebb(['S#C', '.#.', '.#.'])",
+    "expect": "-1"
+   },
+   {
+    "label": "nagy pálya",
+    "call": "legrovidebb(['S' + '.' * 59] + ['.' * 60] * 58 + ['.' * 59 + 'C'])",
+    "expect": "118"
+   }
+  ]
+ },
+ {
+  "id": "pro",
+  "level": "pro",
+  "title": "Kifejezés-kiértékelő",
+  "summary": "Írj saját mini-fordítót!",
+  "description": "Az ULTRA GIGA MEGA PRO feladat. Írj egy `kiertekel(kifejezes)` függvényt, ami egy matematikai kifejezést kiértékel, **`eval`, `exec` és `compile` nélkül** (a teszt ellenőrzi!).\n\nTámogatnia kell:\n- egész és tizedes számokat (`3`, `2.5`, `.5`), szóközöket,\n- a `+ - * /` műveleteket a szokásos precedenciával (az osztás valós osztás),\n- a hatványozást `^` jellel: ez a legerősebb művelet és **jobbról köt** (`2^3^2 = 2^9 = 512`),\n- zárójeleket bármilyen mélységben,\n- előjeles mínuszt és pluszt (`-3`, `-(2+1)`, `2*-3`, `--4`), ami gyengébb a hatványozásnál: `-2^2 = -4`, de `2^-1 = 0.5`.\n\nHibás kifejezésre (pl. `\"2 +\"`, `\"(1\"`, `\"3 $ 4\"`, `\"\"`) dobj `ValueError` kivételt. Nullával osztásnál dobhatsz `ZeroDivisionError`-t.",
+  "starter": "def kiertekel(kifejezes):\n    # 1. tokenizálás  2. rekurzív leszálló elemző  3. kiértékelés\n    pass\n",
+  "hint": "Írj egy tokenizálót, majd nyelvtant: kifejezes := tag ((\"+\"|\"-\") tag)*, tag := elojeles ((\"*\"|\"/\") elojeles)*, elojeles := (\"+\"|\"-\") elojeles | hatvany, hatvany := alap (\"^\" elojeles)?, alap := szam | \"(\" kifejezes \")\"",
+  "tests": [
+   {
+    "label": "1 + 2 * 3",
+    "call": "kiertekel('1 + 2 * 3')",
+    "expect": "7"
+   },
+   {
+    "label": "(1 + 2) * 3",
+    "call": "kiertekel('(1 + 2) * 3')",
+    "expect": "9"
+   },
+   {
+    "label": "10 / 4 - 0.5",
+    "call": "kiertekel('10 / 4 - 0.5')",
+    "expect": "2.0"
+   },
+   {
+    "label": "2^3^2 (jobbról köt)",
+    "call": "kiertekel('2^3^2')",
+    "expect": "512"
+   },
+   {
+    "label": "-2^2",
+    "call": "kiertekel('-2^2')",
+    "expect": "-4"
+   },
+   {
+    "label": "2^-1",
+    "call": "kiertekel('2^-1')",
+    "expect": "0.5"
+   },
+   {
+    "label": "előjelek: 2*-3 - --4",
+    "call": "kiertekel('2*-3 - --4')",
+    "expect": "-10"
+   },
+   {
+    "label": "mély zárójelezés",
+    "call": "kiertekel('((((1.5 + .5)))) * (3 - (2 - (1 - 4)))')",
+    "expect": "-4"
+   },
+   {
+    "label": "hosszú kifejezés",
+    "call": "kiertekel('3 + 4 * 2 / (1 - 5) ^ 2 ^ 3')",
+    "expect": "3.0001220703125"
+   },
+   {
+    "label": "hiba: \"2 +\"",
+    "call": "_sv_raises(lambda: kiertekel('2 +'), ValueError)",
+    "expect": "True"
+   },
+   {
+    "label": "hiba: \"(1\"",
+    "call": "_sv_raises(lambda: kiertekel('(1'), ValueError)",
+    "expect": "True"
+   },
+   {
+    "label": "hiba: \"3 $ 4\"",
+    "call": "_sv_raises(lambda: kiertekel('3 $ 4'), ValueError)",
+    "expect": "True"
+   },
+   {
+    "label": "hiba: üres",
+    "call": "_sv_raises(lambda: kiertekel(''), ValueError)",
+    "expect": "True"
+   },
+   {
+    "label": "hiba: \"1 2\"",
+    "call": "_sv_raises(lambda: kiertekel('1 2'), ValueError)",
+    "expect": "True"
+   },
+   {
+    "label": "Nincs eval, exec, compile",
+    "check": "not re.search(r'\\b(eval|exec|compile|__import__)\\s*\\(', SOURCE) and 'import ast' not in SOURCE and 'sympy' not in SOURCE"
+   }
+  ]
+ }
+]
