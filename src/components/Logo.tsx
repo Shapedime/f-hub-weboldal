@@ -27,7 +27,7 @@ export function Wordmark() {
   return (
     <span className="wordmark">
       <Mark />
-      <span>Shape<b>Verse</b></span>
+      <span>Shape <b>Volley</b></span>
     </span>
   )
 }

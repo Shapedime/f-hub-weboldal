@@ -3,15 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Beach Volley – ShapeVerse</title>
+  <title>Beach Volley – Shape Volley</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; color: #f8f6e8; background: #102b2e; font: 16px system-ui, sans-serif; }
-    body { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+    body { display: grid; grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; }
     header { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: .65rem 1rem; }
     .header-actions { display: flex; align-items: center; justify-content: flex-end; gap: .8rem; flex-wrap: wrap; }
     a { color: inherit; text-underline-offset: .25em; }
     #pointer-hint { color: #d3ded6; font-size: .85rem; }
+    .rewards { margin: 0; padding: .5rem 1rem; background: #0c2024; color: #f6cc78; font-size: .85rem; }
+    .rewards a { margin-left: .5rem; color: #f8f6e8; }
     a:focus-visible, button:focus-visible { outline: 2px solid #f6cc78; outline-offset: 3px; }
     button { border: 0; border-radius: 6px; background: #f6cc78; color: #142e2c; padding: .55rem .85rem; font: 650 .9rem system-ui; cursor: pointer; }
     button:disabled { opacity: .6; cursor: default; }
@@ -21,16 +23,23 @@
     #loading[hidden], #error[hidden] { display: none; }
     progress { width: min(320px, 70vw); margin: auto; accent-color: #f6cc78; }
     #error { color: #ffc0ad; max-width: 65ch; overflow-wrap: anywhere; }
+    @media (max-width: 520px) {
+      header { gap: .45rem; align-items: flex-start; font-size: .85rem; padding: .5rem .65rem; }
+      .header-actions { gap: .35rem; }
+      .header-actions button { padding: .4rem .55rem; font-size: .8rem; }
+      .rewards { padding-inline: .65rem; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <div><a id="back" href="../#/jatekok">← ShapeVerse játékok</a><span id="pointer-hint" hidden> · Az Esc feloldja az egeret</span></div>
+    <div><a id="back" href="../#/jatekok">← Shape Volley játékok</a><span id="pointer-hint" hidden> · Az Esc feloldja az egeret</span></div>
     <div class="header-actions">
       <a href="model-credits.html" target="_blank" rel="noopener">3D-modellek kreditjei</a>
       <button id="fullscreen" type="button" disabled>Teljes képernyő</button>
     </div>
   </header>
+  <p class="rewards"><span id="volley-rewards" aria-live="polite">A Beach Volley-jutalmak betöltése…</span><a id="volley-login" href="../#/belepes" hidden>Belépés a jutalmakhoz</a></p>
   <main id="stage">
     <canvas id="unity-canvas" tabindex="0" aria-label="Beach Volley játéktér"></canvas>
     <div id="loading" role="status">
@@ -41,5 +50,6 @@
   </main>
   <script src="room.js?v=2"></script>
   <script src="player.js?v=2"></script>
+  <script src="rewards.js?v=1"></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Avatar } from '../components/Avatar'
+import { BallSlots } from '../components/BallSlots'
 import { Amount, DimeIcon } from '../components/Dime'
 import { GameArt } from '../components/GameArt'
 import { Icon } from '../components/Icons'
-import { Mark } from '../components/Logo'
+import { VolleySpotlight } from '../components/VolleySpotlight'
 import { games } from '../data/games'
 import { api, type Me, type PublicUser } from '../lib/api'
 import { clock } from '../lib/format'
@@ -12,7 +13,7 @@ import { useSession } from '../lib/session-context'
 import '../styles/home.css'
 
 const features = [
-  { to: '/kaszino', icon: '🎡', title: 'Kaszinó', text: 'Európai rulett és blackjack a valódi szabályokkal és esélyekkel.', tone: 'gold' },
+  { to: '/kaszino', icon: '🎡', title: 'Kaszinó', text: 'Rulett, blackjack, Mines és labdás slot, látható esélyekkel.', tone: 'gold' },
   { to: '/kodolas', icon: '🐍', title: 'Kódolás', text: '19 Python-feladat a Hello Worldtől az ultra giga mega pro szintig.', tone: 'teal' },
   { to: '/jatekok', icon: '🕹️', title: 'Játékok', text: 'Beach Volley 3D-ben és három arcade játék Dime-jutalommal.', tone: 'pink' },
   { to: '/chat', icon: '💬', title: 'Csoportchat', text: 'Beszélgess élőben mindenkivel, aki épp fent van.', tone: 'violet' },
@@ -30,7 +31,8 @@ export default function Home() {
   const { user } = useSession()
   return (
     <div className="home">
-      {user ? <MemberHero user={user} /> : <GuestHero />}
+      <VolleySpotlight />
+      {user && <div className="daily-rewards-grid"><BallSlots key={user.id} daily /><MemberHero user={user} /></div>}
       <section className="feature-grid">
         {features.map(f => (
           <Link key={f.to} to={f.to} className={'feature ' + f.tone}>
@@ -47,7 +49,7 @@ export default function Home() {
           <Link to="/jatekok" className="button ghost small">Összes játék</Link>
         </div>
         <div className="mini-games">
-          {games.map(g => (
+          {games.slice(1).map(g => (
             <a key={g.id} href={g.external ? import.meta.env.BASE_URL + g.href : g.href} className="mini-game">
               <GameArt art={g.art} />
               <div><b>{g.name}</b><small>{g.tagline}</small></div>
@@ -57,27 +59,6 @@ export default function Home() {
       </section>
       {user && <MemberPanels />}
     </div>
-  )
-}
-
-function GuestHero() {
-  const { config } = useSession()
-  return (
-    <section className="hero guest">
-      <div className="hero-copy">
-        <span className="eyebrow"><Icon name="spark" size={14} /> Új: ShapeVerse 2.0</span>
-        <h1>Játssz. Kódolj. <span className="shine">Kockáztass.</span></h1>
-        <p>A ShapeVerse a te játékuniverzumod: 3D röplabda, arcade játékok, rulett, blackjack, Python-kihívások és csoportchat, egyetlen fiókkal és saját virtuális valutával, a <b className="gold">Dime</b>-mal.</p>
-        <div className="row">
-          <Link to="/belepes/regisztracio" className="button primary large">Kezdjük, kérek {config?.startingCoins ?? 1000} Dime-ot</Link>
-          <Link to="/belepes" className="button large">Már van fiókom</Link>
-        </div>
-      </div>
-      <div className="hero-visual" aria-hidden="true">
-        <div className="chip c1">♠</div><div className="chip c2">◆</div><div className="chip c3">7</div>
-        <Mark size={170} />
-      </div>
-    </section>
   )
 }
 
@@ -94,16 +75,11 @@ function MemberHero({ user }: { user: Me }) {
   }
   const nextStreak = Math.min(user.dailyStreak, 6)
   return (
-    <section className="hero member">
+    <section className="daily-member card">
       <div className="hero-copy">
         <span className="eyebrow">{user.role === 'admin' ? '👑 Admin' : 'Játékos'}</span>
-        <h1>{greeting()}, <span className="shine">{user.displayName}</span>!</h1>
-        <p>Egyenleged: <Amount value={user.coins} size={18} /> · Merre indulsz ma?</p>
-        <div className="row">
-          <Link to="/kaszino/rulett" className="button primary">🎡 Rulett</Link>
-          <Link to="/kaszino/blackjack" className="button">🃏 Blackjack</Link>
-          <Link to="/kodolas" className="button">🐍 Kódolás</Link>
-        </div>
+        <h2>{greeting()}, <span className="shine">{user.displayName}</span>!</h2>
+        <p>Egyenleged <Amount value={user.coins} size={18} /></p>
       </div>
       <div className={'daily-card' + (user.dailyReady ? ' ready' : '')}>
         <div className="daily-top"><Icon name="gift" size={26} /><b>Napi bónusz</b></div>
@@ -113,7 +89,7 @@ function MemberHero({ user }: { user: Me }) {
         {user.dailyReady ? (
           <>
             <p>Ma: <b className="gold">+{(config?.dailyBase ?? 200) + nextStreak * 50} Dime</b></p>
-            <button className="button primary block" onClick={claim} disabled={busy}><DimeIcon /> Felveszem</button>
+            <button className="button primary block" onClick={claim} disabled={busy}><DimeIcon /> Felveszem a napi bónuszt</button>
           </>
         ) : (
           <p className="muted">Mára felvetted. Holnap +50 Dime sorozatbónusz jár ({user.dailyStreak} napos sorozat 🔥).</p>

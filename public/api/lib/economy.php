@@ -26,10 +26,13 @@ function api_economy_leaderboard(): array {
     $coders = q('SELECT u.*, COUNT(c.challenge) AS solved, SUM(c.reward) AS earned FROM users u JOIN code_solutions c ON c.user_id = u.id
         WHERE u.banned = 0 GROUP BY u.id ORDER BY solved DESC, earned DESC LIMIT 25')->fetchAll();
     $winners = q('SELECT * FROM users WHERE banned = 0 AND biggest_win > 0 ORDER BY biggest_win DESC LIMIT 25')->fetchAll();
+    $volley = q('SELECT u.*, COUNT(*) AS victories FROM volley_wins v JOIN users u ON u.id = v.user_id
+        WHERE u.banned = 0 GROUP BY u.id ORDER BY victories DESC, u.id LIMIT 25')->fetchAll();
     return [
         'rich' => array_map(function ($u) { return public_user($u) + ['value' => (int)$u['coins']]; }, $rich),
         'coders' => array_map(function ($u) { return public_user($u) + ['value' => (int)$u['solved']]; }, $coders),
         'winners' => array_map(function ($u) { return public_user($u) + ['value' => (int)$u['biggest_win']]; }, $winners),
+        'volley' => array_map(function ($u) { return public_user($u) + ['value' => (int)$u['victories']]; }, $volley),
     ];
 }
 

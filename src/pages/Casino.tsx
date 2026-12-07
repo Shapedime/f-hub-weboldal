@@ -9,7 +9,7 @@ export default function Casino() {
     <div>
       <header className="page-head">
         <div>
-          <span className="eyebrow">ShapeVerse Kaszinó</span>
+          <span className="eyebrow">Shape Volley Kaszinó</span>
           <h1>Kaszinó</h1>
           <p>Valódi kaszinószabályok, valódi esélyek, minden eredményt a szerver sorsol kriptográfiai véletlenszám-generátorral. Csak virtuális Dime-mal.</p>
         </div>
@@ -31,13 +31,31 @@ export default function Casino() {
           <div className="lobby-copy">
             <span className="pill teal">6 pakli · S17 · 3:2</span>
             <h2>Blackjack</h2>
-            <p>Győzd le az osztót 21 túllépése nélkül. Duplázás, splitelés, biztosítás és késői feladás is van.</p>
+            <p>Válassz közös asztalt a barátaiddal, vagy játssz egyedül az osztó ellen.</p>
             <dl><div><dt>Ház előnye</dt><dd>≈ 0,35%*</dd></div><div><dt>Tét</dt><dd>2 – 10 000 ◆</dd></div><div><dt>Blackjack</dt><dd>3:2</dd></div></dl>
-            <span className="button teal">Leülök az asztalhoz</span>
+            <span className="button teal">Asztalok megnyitása</span>
+          </div>
+        </Link>
+        <Link to="/kaszino/mines" className="lobby-card blackjack-card">
+          <div className="lobby-visual casino-symbol" aria-hidden="true"><span>◆</span><span>✹</span><span>◆</span></div>
+          <div className="lobby-copy">
+            <span className="pill teal">25 mező · 1–12 akna</span>
+            <h2>Mines</h2>
+            <p>Minden biztonságos mező után nőhet a kifizetés. Te döntöd el, mikor veszed fel a Dime-ot.</p>
+            <span className="button teal">Tábla megnyitása</span>
+          </div>
+        </Link>
+        <Link to="/kaszino/slot" className="lobby-card roulette-card">
+          <div className="lobby-visual casino-symbol" aria-hidden="true"><span>🏐</span><span>🏐</span><span>🏐</span></div>
+          <div className="lobby-copy">
+            <span className="pill gold">Három tárcsa · Hat labda</span>
+            <h2>Labdás slot</h2>
+            <p>A három röplabda 300-szoros tétet fizet. Az összes esély és kifizetés megtalálható a játéknál.</p>
+            <span className="button primary">Megnézem a tárcsákat</span>
           </div>
         </Link>
       </div>
-      <p className="fineprint lobby-note">* Tökéletes alapstratégiával; 12 millió szimulált leosztás alapján a ShapeVerse saját blackjack-motorján. A Dime virtuális pénz, valódira nem váltható. Ha a valóságban szerencsejátékoznál: a ház hosszú távon mindig nyer.</p>
+      <p className="fineprint lobby-note">* Tökéletes alapstratégiával; 12 millió szimulált leosztás alapján a Shape Volley saját blackjack-motorján. A Dime virtuális pénz, valódira nem váltható. Ha a valóságban szerencsejátékoznál: a ház hosszú távon mindig nyer.</p>
     </div>
   )
 }

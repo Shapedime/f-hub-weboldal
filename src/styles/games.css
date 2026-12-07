@@ -1,11 +1,7 @@
-.featured-game { display: grid; grid-template-columns: 1.5fr 1fr; border-radius: 26px; overflow: hidden; text-decoration: none; border: 1px solid var(--line);
-  background: linear-gradient(135deg, #11383b, #0b1a24); margin-bottom: 1.4rem; transition: transform .2s; }
-.featured-game:hover { transform: translateY(-3px); }
-.featured-game .game-art { height: 100%; aspect-ratio: auto; min-height: 260px; }
-.featured-copy { display: grid; gap: 1rem; align-content: center; justify-items: start; padding: clamp(1.4rem, 4vw, 2.6rem); }
-.featured-copy h2 { font-size: clamp(2.2rem, 4vw, 3.4rem); }
-.featured-copy p { margin: 0; color: #d3e3dc; }
-.arcade-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+.arcade-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1.4rem; }
+.puzzle-art { aspect-ratio: 16 / 9; display: grid; grid-template: repeat(2, 1fr) / repeat(3, 1fr); gap: .3rem; padding: .8rem 20%; background: radial-gradient(ellipse, #195a5b, #101928); }
+.puzzle-art span { display: grid; place-items: center; border: 1px solid #d3ffe955; background: #0e2b3a; color: #a9e8e9; border-radius: .4rem; font-weight: 850; font-size: clamp(.9rem, 3vw, 1.6rem); }
+.puzzle-art span:nth-child(2), .puzzle-art span:nth-child(5) { color: var(--gold); }
 .arcade-card { display: grid; grid-template-rows: auto 1fr; border-radius: 22px; overflow: hidden; text-decoration: none; border: 1px solid var(--line); background: var(--panel); transition: transform .2s, border-color .2s; }
 .arcade-card:hover { transform: translateY(-4px); border-color: var(--line-2); }
 .arcade-copy { display: grid; gap: .6rem; align-content: start; padding: 1.2rem; }
@@ -13,5 +9,5 @@
 .arcade-copy p { margin: 0; color: var(--muted); font-size: .93rem; }
 .arcade-meta { display: grid; gap: .2rem; font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .6rem; }
 .arcade-meta b { color: var(--text); }
-@media (max-width: 980px) { .arcade-grid { grid-template-columns: 1fr 1fr; } .featured-game { grid-template-columns: 1fr; } }
+@media (max-width: 980px) { .arcade-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .arcade-grid { grid-template-columns: 1fr; } }

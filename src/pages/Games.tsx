@@ -1,41 +1,27 @@
 import { useEffect, useState } from 'react'
 import { GameArt } from '../components/GameArt'
-import { Icon } from '../components/Icons'
+import { VolleySpotlight } from '../components/VolleySpotlight'
 import { games } from '../data/games'
 import { api } from '../lib/api'
+import { Link } from '../lib/router'
 import { useSession } from '../lib/session-context'
 import '../styles/games.css'
 
 interface ArcadeStatus { dailyLeft: number; daily: number; best: number; record: { name: string; score: number } | null }
 
 export default function Games() {
-  const { user } = useSession()
+  const userId = useSession().user?.id
   const [status, setStatus] = useState<Record<string, ArcadeStatus>>({})
   useEffect(() => {
-    if (user) api<{ games: Record<string, ArcadeStatus> }>('arcade.status').then(r => setStatus(r.games)).catch(() => {})
-  }, [user])
-  const [featured, ...rest] = games
+    if (userId) api<{ games: Record<string, ArcadeStatus> }>('arcade.status').then(r => setStatus(r.games)).catch(() => {})
+  }, [userId])
+  const arcade = games.slice(1)
   return (
     <div>
-      <header className="page-head">
-        <div>
-          <span className="eyebrow">Játékterem</span>
-          <h1>Játékok</h1>
-          <p>Egy 3D-s sportjáték és három gyors arcade játék. Az arcade játékokkal Dime-ot is kereshetsz, naponta játékonként legfeljebb 400-at.</p>
-        </div>
-      </header>
-      <a className="featured-game" href={import.meta.env.BASE_URL + featured.href}>
-        <GameArt art={featured.art} />
-        <div className="featured-copy">
-          <div className="row">{featured.tags.map(t => <span key={t} className="pill">{t}</span>)}</div>
-          <h2>{featured.name}</h2>
-          <p>{featured.description}</p>
-          <span className="button primary large"><Icon name="play" size={18} /> Játék indítása</span>
-        </div>
-      </a>
+      <VolleySpotlight />
       <div className="arcade-grid">
-        {rest.map(g => {
-          const s = status[g.id]
+        {arcade.map(g => {
+          const s = userId ? status[g.id] : undefined
           return (
             <a key={g.id} className="arcade-card" href={g.href}>
               <GameArt art={g.art} />
@@ -54,6 +40,11 @@ export default function Games() {
             </a>
           )
         })}
+        <Link to="/jatekok/mines" className="arcade-card">
+          <div className="puzzle-art" aria-hidden="true"><span>1</span><span>⚑</span><span>2</span><span>◆</span><span>✹</span><span>1</span></div>
+          <div className="arcade-copy"><span className="pill teal">Logika · Három szint</span><h3>Mines</h3>
+            <p>Fejtsd meg a számokat, jelöld az aknákat, és fedd fel a biztonságos mezőket.</p></div>
+        </Link>
       </div>
     </div>
   )

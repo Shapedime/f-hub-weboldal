@@ -1,4 +1,4 @@
-# ShapeVerse test harness: runs a solution against JSON test cases inside Pyodide.
+# Shape Volley test harness: runs a solution against JSON test cases inside Pyodide.
 import sys, io, json, math, re, traceback
 
 

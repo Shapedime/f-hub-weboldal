@@ -1,5 +1,5 @@
 <?php
-// ShapeVerse API core: storage, sessions, JSON I/O and the Dime ledger.
+// Shape Volley API core: storage, sessions, JSON I/O and the Dime ledger.
 // Written for PHP 7.3+ without extensions beyond PDO SQLite.
 if (!defined('SV')) { http_response_code(404); exit; }
 
@@ -15,7 +15,7 @@ const SV_ADMIN_EMAIL_HASH = '2854709133d98283f6025c04edb103d6ceff0dbf4ea1297776a
 const SV_ADMIN_PASSWORD_HASH = '$2y$11$WqTpLutMJ1bFyYojXOvAIOTeLYZRsheXoYkuPgk7ZbJ8BKirB./ku';
 const SV_SESSION_COOKIE = 'sv_session';
 const SV_SESSION_DAYS = 30;
-const SV_SCHEMA_VERSION = 1;
+const SV_SCHEMA_VERSION = 4;
 
 class ApiError extends Exception {
     public $status;
@@ -215,12 +215,81 @@ function migrate(PDO $pdo): void {
                 );
             ");
             $stmt = $pdo->prepare("INSERT INTO users (username, display_name, password_hash, role, coins, bio, accent, created_at)
-                VALUES ('ShapeDime', 'ShapeDime', ?, 'admin', 1000000, 'A ShapeVerse alapítója.', '#f6cc78', ?)");
+                VALUES ('ShapeDime', 'ShapeDime', ?, 'admin', 1000, 'A Shape Volley alapítója.', '#f6cc78', ?)");
             $stmt->execute([SV_ADMIN_PASSWORD_HASH, now()]);
-            $pdo->prepare("INSERT INTO transactions (user_id, delta, balance, reason, note, created_at) VALUES (1, 1000000, 1000000, 'start', 'Alapítói kezdőtőke', ?)")
+            $pdo->prepare("INSERT INTO transactions (user_id, delta, balance, reason, note, created_at) VALUES (1, 1000, 1000, 'start', 'Kezdőtőke', ?)")
                 ->execute([now()]);
             $pdo->prepare("INSERT INTO chat (user_id, kind, body, created_at) VALUES (NULL, 'system', ?, ?)")
-                ->execute(['Üdv a ShapeVerse csoportchatben! Légy kedves a többiekkel. 💎', now()]);
+                ->execute(['Üdv a Shape Volley csoportchatben! Légy kedves a többiekkel. 💎', now()]);
+        }
+        if ($version < 2) {
+            $pdo->exec("
+                CREATE TABLE volley_story (
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    chapter INTEGER NOT NULL CHECK (chapter BETWEEN 1 AND 5),
+                    reward INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY (user_id, chapter)
+                );
+                CREATE TABLE volley_wins (
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    room TEXT NOT NULL,
+                    round INTEGER NOT NULL,
+                    day TEXT NOT NULL,
+                    reward INTEGER NOT NULL,
+                    PRIMARY KEY (user_id, room, round)
+                );
+                CREATE INDEX volley_wins_daily ON volley_wins (user_id, day);
+            ");
+            $founder = $pdo->query("SELECT coins FROM users WHERE id = 1 AND username = 'ShapeDime'")->fetchColumn();
+            if ($founder !== false && (int)$founder !== 1000) {
+                $pdo->exec("UPDATE users SET coins = 1000 WHERE id = 1");
+                $pdo->prepare("INSERT INTO transactions (user_id, delta, balance, reason, note, created_at)
+                    VALUES (1, ?, 1000, 'admin', 'Alapítói egyenleg beállítása', ?)")
+                    ->execute([1000 - (int)$founder, now()]);
+            }
+            $pdo->exec("UPDATE users SET bio = 'A Shape Volley alapítója.' WHERE id = 1 AND bio = 'A ShapeVerse alapítója.'");
+            $pdo->prepare("UPDATE chat SET body = ? WHERE user_id IS NULL AND kind = 'system' AND body = ?")
+                ->execute(['Üdv a Shape Volley csoportchatben! Légy kedves a többiekkel. 💎',
+                    'Üdv a ShapeVerse csoportchatben! Légy kedves a többiekkel. 💎']);
+        }
+        if ($version < 3) {
+            $pdo->exec("
+                CREATE TABLE blackjack_tables (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    state TEXT,
+                    created_at INTEGER NOT NULL
+                );
+                CREATE TABLE blackjack_seats (
+                    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                    table_id INTEGER NOT NULL REFERENCES blackjack_tables(id) ON DELETE CASCADE,
+                    joined_at REAL NOT NULL,
+                    seen_at INTEGER NOT NULL
+                );
+                CREATE INDEX blackjack_seats_table ON blackjack_seats (table_id, joined_at);
+                INSERT INTO blackjack_tables (name, created_at) VALUES ('Parti asztal', 0), ('Naplemente', 0), ('Pálmaliget', 0);
+            ");
+        }
+        if ($version < 4) {
+            $pdo->exec("
+                CREATE TABLE slot_spins (
+                    id INTEGER PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    request TEXT NOT NULL,
+                    bet INTEGER NOT NULL,
+                    payout INTEGER NOT NULL,
+                    symbols TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    UNIQUE (user_id, request)
+                );
+                CREATE INDEX slot_history ON slot_spins (user_id, bet, id);
+                CREATE TABLE mines_rounds (
+                    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                    state TEXT NOT NULL
+                );
+                ALTER TABLE blackjack_seats ADD COLUMN bet INTEGER NOT NULL DEFAULT 0;
+            ");
         }
         $pdo->exec('PRAGMA user_version = ' . SV_SCHEMA_VERSION);
         $pdo->exec('COMMIT');
@@ -323,6 +392,11 @@ function is_https(): bool {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
         || (($_SERVER['SERVER_PORT'] ?? '') === '443');
+}
+
+function google_secure_origin(): bool {
+    return is_https() || (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+        && preg_match('/\Alocalhost(?::[0-9]+)?\z/i', $_SERVER['HTTP_HOST'] ?? ''));
 }
 
 function set_session_cookie(string $value, int $expires): void {
@@ -438,7 +512,7 @@ function record_round(int $userId, int $wager, int $returned, string $game): voi
         [$wager, $returned, max(0, $net), $userId]);
     if ($net >= 1000) {
         $user = reload_user($userId);
-        $labels = ['roulette' => 'ruletten', 'blackjack' => 'blackjacken'];
+        $labels = ['roulette' => 'ruletten', 'blackjack' => 'blackjacken', 'mines' => 'a Minesban', 'slot' => 'a labdás sloton'];
         system_chat('🎉 ' . $user['display_name'] . ' most nyert ' . number_format($net, 0, ',', ' ') . ' Dime-ot ' . ($labels[$game] ?? '') . '!');
     }
     if ($net >= 5000) grant($userId, 'high_roller');

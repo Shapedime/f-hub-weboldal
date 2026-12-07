@@ -1,6 +1,7 @@
-// End-to-end check of the ShapeVerse API.
+// End-to-end check of the Shape Volley API.
 // Usage: node scripts/api-smoke.mjs http://127.0.0.1:8000 [adminPassword]
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 
 const base = (process.argv[2] || 'http://127.0.0.1:8000').replace(/\/$/, '')
 const adminPassword = process.argv[3] || process.env.SV_ADMIN_PASSWORD || ''
@@ -60,6 +61,7 @@ const stats = await alice('roulette.stats')
 assert.equal(stats.mine.spins, 20)
 
 // Blackjack: play hands with simple choices until each round ends; the ledger must match.
+await alice('blackjack.deal', { bet: 25 }, { expect: 400 })
 for (let round = 0; round < 25; round++) {
   const start = (await alice('auth.me')).user.coins
   let { game } = await alice('blackjack.deal', { bet: 20 })
@@ -75,7 +77,7 @@ for (let round = 0; round < 25; round++) {
     else if (hand.total < 12) action = 'hit'
     if (action === 'split' || action === 'double') extra += hand.bet
     if (action === 'insure') extra += 10
-    game = (await alice('blackjack.act', { action })).game
+    game = (await alice('blackjack.act', { action, turn: game.turn })).game
   }
   const end = (await alice('auth.me')).user.coins
   // The first natural blackjack also pays the 100 Dime achievement bonus.
@@ -83,6 +85,81 @@ for (let round = 0; round < 25; round++) {
   assert.ok(game.dealer.every(card => card !== null))
 }
 await alice('blackjack.act', { action: 'hit' }, { expect: 409 })
+
+// Shared table: a single dealer, ordered turns and atomic Dime settlements.
+const tableId = (await alice('bjtable.create', { name: 'Füstteszt ' + tag })).id
+await bob('bjtable.join', { table: tableId })
+const lobby = await bob('bjtable.lobby')
+assert.equal(lobby.tables.find(table => table.id === tableId).members.length, 2)
+await bob('bjtable.start', { table: tableId }, { expect: 403 })
+await alice('bjtable.start', { table: tableId }, { expect: 409 })
+await alice('bjtable.bet', { table: tableId, bet: 15 }, { expect: 400 })
+const balanceBeforeTable = (await alice('auth.me')).user.coins
+await alice('bjtable.bet', { table: tableId, bet: 20 })
+await bob('bjtable.bet', { table: tableId, bet: 20 })
+assert.equal((await alice('auth.me')).user.coins, balanceBeforeTable, 'Ready bets are deducted only at deal')
+let table = await alice('bjtable.start', { table: tableId })
+await alice('bjtable.start', { table: tableId }, { expect: 409 })
+while (table.phase === 'player' || table.phase === 'insurance') {
+  const isAlice = table.active.id === reg.user.id
+  const active = isAlice ? alice : bob
+  const waiting = isAlice ? bob : alice
+  const state = await active('bjtable.state', { table: tableId })
+  assert.equal(state.dealer[1], null)
+  const action = state.phase === 'insurance' ? 'decline' : 'stand'
+  await waiting('bjtable.act', { table: tableId, action, turn: state.turn }, { expect: 403 })
+  table = await active('bjtable.act', { table: tableId, action, turn: state.turn })
+  await active('bjtable.act', { table: tableId, action, turn: state.turn }, { expect: 409 })
+}
+assert.ok(table.dealer.every(card => card !== null))
+const tableBalance = (await alice('auth.me')).user.coins
+assert.ok([0, 100].includes(tableBalance - balanceBeforeTable - table.players.find(player => player.id === reg.user.id).net))
+assert.deepEqual((await bob('bjtable.state', { table: tableId })).dealer, table.dealer)
+await bob('bjtable.leave', { table: tableId })
+await alice('bjtable.leave', { table: tableId })
+
+// Story credits completed chapters once and catches up older local saves.
+assert.equal((await client()('volley.status')).progress, null)
+await client()('volley.story', { completed: 1 }, { expect: 401 })
+assert.equal((await alice('volley.story', { completed: 1 })).reward, 500)
+assert.equal((await alice('volley.story', { completed: 5 })).reward, 18000)
+assert.equal((await alice('volley.story', { completed: 5 })).reward, 0)
+assert.equal((await alice('volley.status')).progress.balance, tableBalance + 18500)
+assert.equal((await bob('volley.status')).progress.claimed, 0)
+await alice('volley.story', { completed: 6 }, { expect: 400 })
+
+// Casino additions: independent slot draws, one free spin and private Mines layout.
+const slot = await alice('slot.state')
+const dailyBefore = (await alice('auth.me')).user.coins
+const firstFree = await alice('slot.daily')
+assert.deepEqual(await alice('slot.daily'), firstFree)
+assert.equal(firstFree.balance, dailyBefore + firstFree.spin.payout)
+const key = randomBytes(18).toString('hex')
+const paid = await alice('slot.spin', { request: key, bet: 20 })
+const faces = new Set(paid.spin.symbols)
+assert.equal(paid.spin.payout, faces.size === 1 ? 20 * slot.triple[paid.spin.symbols[0]] : faces.size === 2 ? 20 : 0)
+assert.equal(paid.balance, firstFree.balance - 20 + paid.spin.payout)
+assert.deepEqual(await alice('slot.spin', { request: key, bet: 20 }), paid)
+assert.deepEqual((await alice('slot.state')).history[0], paid.spin)
+const minesRequest = { request: randomBytes(18).toString('hex'), bet: 20, count: 1 }
+const board = await alice('mines.start', minesRequest)
+assert.equal(board.balance, paid.balance - 20)
+assert.deepEqual(board.round.board, [])
+assert.deepEqual(await alice('mines.start', minesRequest), board)
+await alice('mines.cash', { round: board.round.id, opened: 0 }, { expect: 400 })
+const reveal = await alice('mines.reveal', { round: board.round.id, cell: 0, opened: 0 })
+if (reveal.round.phase === 'lost') {
+  assert.deepEqual(reveal.round.board, [0])
+  assert.equal(reveal.round.returned, 0)
+} else {
+  assert.deepEqual(reveal.round.board, [])
+  assert.equal(reveal.round.next, 23 / 24)
+  const payout = await alice('mines.cash', { round: board.round.id, opened: 1 })
+  assert.deepEqual(await alice('mines.cash', { round: board.round.id, opened: 1 }), payout)
+  assert.equal(payout.round.returned, Math.floor(20 * 0.97 / (24 / 25)))
+  assert.equal(payout.balance, board.balance + payout.round.returned)
+  assert.equal(payout.round.board.length, 1)
+}
 
 // Code challenges reward once.
 const solved = await alice('code.solve', { challenge: 'b01', code: 'print("Hello, World!")' })

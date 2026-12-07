@@ -2,6 +2,34 @@ import { useCanvas } from './useCanvas'
 
 interface Thing { x: number; y: number; w: number; h: number; v: number; coin: boolean }
 
+function drawRunner(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, lean: number, time: number, flash: number) {
+  ctx.save()
+  ctx.translate(x + w / 2, y + h / 2)
+  ctx.scale(w / 58, h / 48)
+  ctx.fillStyle = '#0008'
+  ctx.beginPath(); ctx.ellipse(0, 25, 28, 4, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.rotate(lean * .2)
+  const stride = Math.sin(time * 16) * Math.abs(lean) * 4
+  ctx.fillStyle = '#209f9c'
+  ctx.beginPath(); ctx.roundRect(-20, 12 + stride, 14, 12, 4); ctx.roundRect(6, 12 - stride, 14, 12, 4); ctx.fill()
+  ctx.shadowColor = '#f6cc78'; ctx.shadowBlur = 12 + flash * 65
+  ctx.fillStyle = flash ? '#fff1be' : '#f6cc78'
+  ctx.beginPath(); ctx.roundRect(-28, -16, 56, 32, 12); ctx.fill()
+  ctx.shadowBlur = 0
+  ctx.fillStyle = '#16a7a5'
+  ctx.beginPath(); ctx.roundRect(-25, -5, 50, 20, 9); ctx.fill()
+  ctx.strokeStyle = '#f6cc78'; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.moveTo(13, -15); ctx.lineTo(17, -23); ctx.stroke()
+  ctx.fillStyle = '#86f7e7'
+  ctx.beginPath(); ctx.arc(17, -23, 3.5, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#0a2432'
+  ctx.beginPath(); ctx.roundRect(-21, -11, 42, 21, 8); ctx.fill()
+  ctx.fillStyle = '#a4ffef'
+  const eyes = lean * 4
+  ctx.beginPath(); ctx.roundRect(-12 + eyes, -5, 6, 8, 3); ctx.roundRect(6 + eyes, -5, 6, 8, 3); ctx.fill()
+  ctx.restore()
+}
+
 export default function Drop({ onEnd }: { onEnd: (score: number) => void }) {
   const ref = useCanvas(canvas => {
     const g = { t: 0, x: -1, target: -1, keys: { left: false, right: false }, items: [] as Thing[], spawn: 0.6, coinIn: 1.5, coins: 0, done: false, flash: 0 }
@@ -31,7 +59,7 @@ export default function Drop({ onEnd }: { onEnd: (score: number) => void }) {
           if (g.x < 0) { g.x = w / 2; g.target = w / 2 }
           g.t += dt
           const speedUp = 1 + g.t / 25
-          const pw = Math.max(60, Math.min(110, w * 0.12)), ph = 14, py = h - 34
+          const pw = Math.max(48, Math.min(64, w * 0.12)), ph = 44, py = h - 58
           if (g.keys.left) g.target -= 520 * dt
           if (g.keys.right) g.target += 520 * dt
           g.target = Math.max(pw / 2, Math.min(w - pw / 2, g.target))
@@ -76,10 +104,8 @@ export default function Drop({ onEnd }: { onEnd: (score: number) => void }) {
               ctx.beginPath(); ctx.roundRect(it.x, it.y, it.w, it.h, 6); ctx.fill()
             }
           }
-          ctx.shadowColor = '#f6cc78'; ctx.shadowBlur = 24 + g.flash * 80
-          ctx.fillStyle = g.flash ? '#fff4cf' : '#f6cc78'
-          ctx.beginPath(); ctx.roundRect(left, py, pw, ph, 7); ctx.fill()
           ctx.shadowBlur = 0
+          drawRunner(ctx, left, py, pw, ph, Math.max(-1, Math.min(1, (g.target - g.x) / 30)), g.t, g.flash)
           ctx.fillStyle = '#fff'; ctx.font = '800 22px system-ui'; ctx.textAlign = 'left'
           ctx.fillText(`${Math.floor(g.t) + g.coins * 5} pont`, 16, 34)
           ctx.textAlign = 'right'; ctx.fillStyle = '#f6cc78'

@@ -9,12 +9,16 @@ import Games from './pages/Games'
 const Casino = lazy(() => import('./pages/Casino'))
 const Roulette = lazy(() => import('./pages/Roulette'))
 const Blackjack = lazy(() => import('./pages/Blackjack'))
+const BlackjackTables = lazy(() => import('./pages/BlackjackTables'))
 const Code = lazy(() => import('./pages/Code'))
 const Chat = lazy(() => import('./pages/Chat'))
 const Leaderboard = lazy(() => import('./pages/Leaderboard'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Arcade = lazy(() => import('./pages/arcade/Arcade'))
+const Mines = lazy(() => import('./pages/arcade/Mines'))
+const CasinoMines = lazy(() => import('./pages/CasinoMines'))
+const Slots = lazy(() => import('./pages/Slots'))
 
 function Loading() {
   return <div className="loading-screen"><div className="spinner" /></div>
@@ -52,16 +56,21 @@ function NotFound() {
 
 function Page({ route }: { route: string }) {
   const parts = route.split('/').filter(Boolean)
-  const [section, sub] = parts
+  const [section, sub, detail] = parts
   switch (section) {
     case undefined: return <Home />
     case 'belepes': return <Auth key={sub ?? 'login'} mode={sub === 'regisztracio' ? 'register' : 'login'} />
     case 'jatekok':
       if (!sub) return <Games />
+      if (sub === 'mines') return <Mines />
       return <Members what="a játékgépekhez"><Arcade key={sub} game={sub} /></Members>
     case 'kaszino':
       if (sub === 'rulett') return <Members what="a rulettasztalhoz"><Roulette /></Members>
-      if (sub === 'blackjack') return <Members what="a blackjack-asztalhoz"><Blackjack /></Members>
+      if (sub === 'mines') return <Members what="a Mineshoz"><CasinoMines /></Members>
+      if (sub === 'slot') return <Members what="a labdás slothoz"><Slots /></Members>
+      if (sub === 'blackjack') return <Members what="a blackjack-asztalhoz">
+        {detail === 'egyeni' ? <Blackjack /> : !detail || /^\d+$/.test(detail) ? <BlackjackTables table={detail ? Number(detail) : undefined} /> : <NotFound />}
+      </Members>
       return <Casino />
     case 'kodolas': return <Members what="a programozási feladatokhoz"><Code id={sub} /></Members>
     case 'chat': return <Members what="a csoportchathez"><Chat /></Members>

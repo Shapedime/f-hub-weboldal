@@ -24,7 +24,7 @@ interface AdminUser extends Me { banned: boolean; created: number; lastSeen: num
 interface Solution { challenge: string; code: string; reward: number; at: number; username: string; displayName: string }
 
 export default function Admin() {
-  const { user, refresh, toast } = useSession()
+  const { user, refresh, toast, setUser } = useSession()
   const [data, setData] = useState<Overview | null>(null)
   const [tab, setTab] = useState<'users' | 'settings' | 'broadcast' | 'code'>('users')
   const load = useCallback(() => api<Overview>('admin.overview').then(setData).catch(e => toast('error', (e as Error).message)), [toast])
@@ -46,6 +46,7 @@ export default function Admin() {
       {data.health.durable === false && (
         <p className="error-text">⚠️ Az adatbázis ideiglenes könyvtárban van ({data.health.storage}), a tárhely újraindításakor elveszhet. A <code>api/data</code> mappának írhatónak kell lennie a PHP számára.</p>
       )}
+      <OwnBalance user={user} onUpdated={updated => { setUser(updated); load() }} />
       <div className="stats admin-stats">
         <div className="card stat"><small>Felhasználók</small><b>{data.users}</b><small>ma +{data.newToday}</small></div>
         <div className="card stat"><small>Online most</small><b className="green">{data.online}</b></div>
@@ -65,6 +66,40 @@ export default function Admin() {
       {tab === 'settings' && <Settings data={data} onSaved={d => { setData(d); refresh() }} />}
       {tab === 'code' && <Solutions />}
     </div>
+  )
+}
+
+function OwnBalance({ user, onUpdated }: { user: Me; onUpdated: (user: Me) => void }) {
+  const { toast } = useSession()
+  const [amount, setAmount] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function adjust(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const submitter = (event.nativeEvent as SubmitEvent).submitter
+    const sign = submitter?.getAttribute('value') === 'remove' ? -1 : 1
+    const delta = Number(amount) * sign
+    if (!Number.isSafeInteger(delta) || delta === 0 || busy) return
+    setBusy(true)
+    try {
+      const { user: updated } = await api<{ user: Me }>('admin.adjust', {
+        id: user.id, delta, reason: 'Saját admin-egyenleg módosítása',
+      })
+      onUpdated(updated)
+      setAmount('')
+      toast('success', 'Az egyenleg frissült.', dime(updated.coins) + ' Dime')
+    } catch (e) { toast('error', (e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Saját egyenleg</h2><Amount value={user.coins} size={19} /></div>
+      <form className="row" onSubmit={adjust}>
+        <label className="field"><span>Összeg Dime-ban</span>
+          <input type="number" min={1} max={100000000} step={1} value={amount} onChange={event => setAmount(event.target.value)} required />
+        </label>
+        <button className="button primary" type="submit" value="add" disabled={busy}>Jóváírás</button>
+        <button className="button" type="submit" value="remove" disabled={busy}>Levonás</button>
+      </form>
+    </section>
   )
 }
 
@@ -198,12 +233,13 @@ function Settings({ data, onSaved }: { data: Overview; onSaved: (d: Overview) =>
       </form>
       <section className="card guide">
         <h2>Google-belépés bekapcsolása</h2>
+        <p>{data.health.https ? (data.settings.googleClientId ? 'A Google Client ID mentve van.' : 'A HTTPS aktív. Még a Google Client ID-t kell megadni.') : 'Az éles Google-belépéshez érvényes HTTPS-tanúsítvány kell a Shape Volley domainjén.'}</p>
         <ol>
-          <li>Nyisd meg a <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Google Cloud Console → Credentials</a> oldalt, és hozz létre egy projektet.</li>
-          <li>Állítsd be az <i>OAuth consent screen</i>-t (External, alkalmazásnév: ShapeVerse).</li>
-          <li><i>Create credentials → OAuth client ID → Web application</i>.</li>
-          <li>Az <i>Authorized JavaScript origins</i> mezőbe írd be az oldal címét, pl. <code>https://shapedime.f-hub.hu</code>. A Google csak HTTPS-t fogad el, ezért a tárhelyen kapcsold be az SSL-t.</li>
-          <li>Másold be ide a kapott Client ID-t, és mentsd. A Google gomb azonnal megjelenik a belépésnél.</li>
+          <li>Válassz vagy hozz létre projektet a <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noreferrer">Google Auth Platformon</a>.</li>
+          <li>A <b>Branding</b> alatt add meg a Shape Volley nevet és a kapcsolattartó e-mailt. Az <b>Audience</b> legyen <b>External</b>.</li>
+          <li>A <b>Clients → Create client</b> alatt válaszd a <b>Web application</b> típust.</li>
+          <li>Az <b>Authorized JavaScript origins</b> mezőbe írd a <code>https://shapedime.f-hub.hu</code> címet.</li>
+          <li>Másold ide a <b>Client ID</b>-t, és mentsd. Érvényes HTTPS-en megjelenik a Google gomb.</li>
         </ol>
         <p className="muted">Ha az alapító Google-fiókjával lépsz be, az automatikusan ehhez az admin fiókhoz kapcsolódik.</p>
       </section>

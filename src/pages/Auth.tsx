@@ -13,17 +13,20 @@ interface GoogleId {
   } }
 }
 
+let googleScript: Promise<GoogleId> | undefined
+
 function loadGoogle(): Promise<GoogleId> {
   const w = window as unknown as { google?: GoogleId }
   if (w.google?.accounts) return Promise.resolve(w.google)
-  return new Promise((resolve, reject) => {
+  googleScript ??= new Promise<GoogleId>((resolve, reject) => {
     const script = document.createElement('script')
     script.src = 'https://accounts.google.com/gsi/client'
     script.async = true
     script.onload = () => (w.google ? resolve(w.google) : reject(new Error('Google')))
     script.onerror = () => reject(new Error('Google'))
     document.head.appendChild(script)
-  })
+  }).catch((error: unknown) => { googleScript = undefined; throw error })
+  return googleScript
 }
 
 function GoogleButton({ clientId, onError }: { clientId: string; onError: (m: string) => void }) {
@@ -36,6 +39,7 @@ function GoogleButton({ clientId, onError }: { clientId: string; onError: (m: st
       google.accounts.id.initialize({
         client_id: clientId,
         callback: async ({ credential }) => {
+          if (cancelled) return
           try {
             const r = await api<{ user: Me }>('auth.google', { credential })
             setUser(r.user)
@@ -44,8 +48,8 @@ function GoogleButton({ clientId, onError }: { clientId: string; onError: (m: st
           } catch (e) { onError((e as Error).message) }
         },
       })
-      google.accounts.id.renderButton(ref.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'hu', width: 320 })
-    }).catch(() => onError('A Google-belépés nem tölthető be.'))
+      google.accounts.id.renderButton(ref.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'hu', width: Math.min(320, ref.current.clientWidth) })
+    }).catch(() => { if (!cancelled) onError('A Google-belépés nem tölthető be.') })
     return () => { cancelled = true }
   }, [clientId, onError, setUser, toast])
   return <div className="google-button" ref={ref} />
@@ -77,7 +81,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         ? await api<{ user: Me }>('auth.login', { login: form.login, password: form.password })
         : await api<{ user: Me }>('auth.register', { email: form.email, username: form.username, password: form.password })
       setUser(r.user)
-      toast('success', mode === 'login' ? `Üdv újra, ${r.user.displayName}!` : `Üdv a ShapeVerse-ben! +${config?.startingCoins ?? 1000} Dime kezdőtőke`)
+      toast('success', mode === 'login' ? `Üdv újra, ${r.user.displayName}!` : `Üdv a Shape Volley-ben! +${config?.startingCoins ?? 1000} Dime kezdőtőke`)
       navigate('/')
     } catch (err) {
       setError((err as Error).message)
@@ -90,10 +94,10 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
     <div className="auth">
       <section className="auth-art" aria-hidden="true">
         <div className="orb"><Mark size={120} /></div>
-        <h2>Játssz. Kódolj. Kockáztass.</h2>
+        <h2>Shape Volley</h2>
         <ul>
           <li><DimeIcon /> {config?.startingCoins ?? 1000} Dime kezdőtőke regisztrációkor</li>
-          <li>🎡 Európai rulett és 🃏 blackjack valódi szabályokkal</li>
+          <li>🏐 Beach Volley sztori és online meccsek</li>
           <li>🐍 Python-feladatok: kódolj és keress Dime-ot</li>
           <li>💬 Csoportchat, profilok, ranglista, achievementek</li>
         </ul>
@@ -104,7 +108,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
           <button className={mode === 'register' ? 'active' : ''} onClick={() => navigate('/belepes/regisztracio')}>Regisztráció</button>
         </div>
         <h1>{mode === 'login' ? 'Üdv újra!' : 'Csatlakozz most'}</h1>
-        {config?.googleClientId && (
+        {window.isSecureContext && config?.googleClientId && (
           <>
             <GoogleButton clientId={config.googleClientId} onError={setError} />
             <div className="divider"><span>vagy e-maillel</span></div>
@@ -113,11 +117,11 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         <form className="form" onSubmit={submit}>
           {mode === 'login' ? (
             <label className="field"><span>E-mail vagy felhasználónév</span>
-              <input value={form.login} onChange={set('login')} autoComplete="username" required autoFocus /></label>
+              <input value={form.login} onChange={set('login')} autoComplete="username" required /></label>
           ) : (
             <>
               <label className="field"><span>E-mail-cím</span>
-                <input type="email" value={form.email} onChange={set('email')} autoComplete="email" required autoFocus /></label>
+                <input type="email" value={form.email} onChange={set('email')} autoComplete="email" required /></label>
               <label className="field"><span>Felhasználónév</span>
                 <input value={form.username} onChange={set('username')} autoComplete="nickname" required minLength={3} maxLength={20}
                   pattern="[\p{L}\p{N}_.\-]{3,20}" title="3–20 karakter: betűk, számok, pont, kötőjel, aláhúzás" /></label>

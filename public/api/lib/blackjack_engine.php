@@ -113,6 +113,14 @@ function bj_act(array $state, array &$shoe, string $action): array {
         }
         return bj_peek($state, $shoe);
     }
+    $state = bj_play_hand($state, $shoe, $action);
+    if ($state['active'] < count($state['hands'])) return $state;
+    $state['active'] = count($state['hands']) - 1;
+    return bj_settle($state, $shoe);
+}
+
+/** Applies an action to one hand before the dealer continues. */
+function bj_play_hand(array $state, array &$shoe, string $action): array {
     $i = $state['active'];
     $hand =& $state['hands'][$i];
     switch ($action) {
@@ -153,10 +161,6 @@ function bj_act(array $state, array &$shoe, string $action): array {
     }
     unset($hand);
     while ($state['active'] < count($state['hands']) && $state['hands'][$state['active']]['done']) $state['active']++;
-    if ($state['active'] >= count($state['hands'])) {
-        $state['active'] = count($state['hands']) - 1;
-        return bj_settle($state, $shoe);
-    }
     return $state;
 }
 

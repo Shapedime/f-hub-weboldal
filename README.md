@@ -1,12 +1,15 @@
-# ShapeVerse
+# Shape Volley
 
-ShapeVerse is a ShapeDime site with games, a casino, Python challenges and a group chat. Members share one virtual currency, the **Dime** (◆). Dime has no real-money value.
+Shape Volley is a ShapeDime site with games, a casino, Python challenges and a group chat. Members share one virtual currency, the **Dime** (◆). Dime has no real-money value.
 
 - **Accounts.** Members register with an email address and password. Google sign-in turns on once the admin pastes an OAuth Client ID in **Admin → Beállítások**; it needs HTTPS. The admin account is `ShapeDime`. The repository stores only the SHA-256 hash of the founder's email address, and a verified Google sign-in with that address links to the admin account.
 - **Economy.** New members get 1000 ◆ starting capital. The daily bonus is 200 ◆, plus 50 ◆ for each day of a streak, up to +300 ◆. Members can send Dime to each other. Achievements pay bonuses, and there are leaderboards.
+- **Beach Volley rewards.** Story chapters pay 500, 1000, 2000, 5000 and 10000 ◆ once per account. The game page reads the local Unity autosave. Online wins pay 200 ◆ up to 1000 ◆ per day when both teams include a signed-in player. The room relay observes results from the host and requires an opposing guest to acknowledge the final snapshot.
 - **Casino.**
   - European roulette: single zero, every standard inside and outside bet. A bet covering *k* numbers pays 36/*k* − 1 to 1.
-  - Blackjack: 6 decks, the dealer stands on soft 17 and peeks for blackjack, blackjack pays 3:2, insurance pays 2:1. Double after split is allowed, up to 4 hands; split aces get one card each. Late surrender is allowed.
+  - Blackjack: 6 decks, the dealer stands on soft 17 and peeks for blackjack, blackjack pays 3:2, insurance pays 2:1. Double after split is allowed, up to 4 hands; split aces get one card each. Late surrender is allowed. Shared tables seat five people, share one dealer and take bets when the deal begins.
+  - Mines: close a round after any safe reveal, or clear all safe tiles for automatic payout. The server draws the grid and applies a 97% nominal return with whole-Dime rounding and a payout limit.
+  - Ball Slots: three independent 20-position reels with 96.975% paid return. The homepage has one free spin per Budapest calendar day and pays 4000 ◆ for three volleyballs.
   - The server draws every outcome with `random_int`. The browser never sees the dealer's hole card.
 - **Python challenges.** There are 10 beginner, 5 medium, 3 hard and 1 "ultra giga mega pro" challenge in `src/data/challenges.json`. Code runs in the browser in Pyodide, inside a Web Worker with a time limit. Each challenge pays its reward once.
 - **Arcade games.** Reflex Pulse, Dime Drop and Shape Memory. The server checks each run's score against its duration and limits rewards per day.
@@ -65,6 +68,6 @@ Commit the imported files under `unity-data/release/`. The importer reads the ge
 
 The progressive build uses gzip. `unity-build.php` serves the files with their compression and MIME headers so the browser can decompress the downloads and compile WebAssembly while it streams. The host must accept `PATH_INFO` for PHP scripts. The website can also build from the original monolithic files in `public/beach-volley/Build/` and `unity-data/part-*` when no release has been imported.
 
-The room endpoint needs PHP 7.3+ with a writable system temporary directory. It holds up to four players per room and relays match inputs, snapshots and effects. The creating browser runs the simulation. Rooms use temporary random tokens and expire after disconnect. Room state needs no database, account or manually provisioned secret. Use valid HTTPS before relying on room privacy against anyone who can intercept traffic.
+The room endpoint needs PHP 7.3+ with a writable system temporary directory. It holds up to four players per room and relays match inputs, snapshots and effects. The creating browser runs the simulation. Rooms use temporary random tokens and expire after disconnect. Game traffic uses temporary room files, and signed-in rewards use SQLite. The host can still control the simulation, and story progress comes from local browser data. These signals suit a demo with virtual points. Use valid HTTPS before relying on room privacy against anyone who can intercept traffic.
 
 For local online testing, run `php -S 127.0.0.1:8962 -t dist` after building, then create and join a room from two browser profiles.

@@ -1,0 +1,36 @@
+.bjt { display: grid; gap: 1.15rem; }
+.bjt .page-head { margin: 0; }
+.bjt-lobby { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: .85rem; }
+.bjt-lobby-card { display: grid; gap: .5rem; align-content: start; }
+.bjt-lobby-card h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
+.bjt-lobby-card ul { margin: 0; padding: 0; list-style: none; display: flex; gap: .35rem; flex-wrap: wrap; }
+.bjt-lobby-card li { padding: .2rem .55rem; background: var(--panel-2); border-radius: 7px; font-size: .85rem; overflow-wrap: anywhere; }
+.bjt-lobby-card p { margin: 0 0 .45rem; }
+.bjt-create { display: flex; align-items: flex-end; justify-items: start; flex-wrap: wrap; gap: .6rem; }
+.bjt-felt { display: grid; gap: 1.4rem; overflow: clip; }
+.bjt-felt .dealer-zone { min-height: 120px; }
+.bjt-seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: .65rem; }
+.bjt-seat { min-height: 74px; padding: .65rem; text-align: center; border: 1px solid #ffffff35; border-radius: 14px; background: #041c19bb; }
+.bjt-seat h2 { font-size: 1rem; overflow-wrap: anywhere; }
+.bjt-seat.current { border-color: var(--gold); }
+.bjt-seat.open { display: grid; place-items: center; color: #b6d2ca; border-style: dashed; }
+.bjt-seat .hand { margin: .45rem 0 0; padding: .35rem; min-width: 0; }
+.bjt-seat .hand .zone-label { display: block; margin: 0 0 .3rem; font-size: .72rem; }
+.bjt-seat .pcard { width: 37px; height: 55px; margin: 0; border-radius: 6px; animation-name: bjt-card; }
+.bjt-seat .pcard .corner { font-size: .64rem; }
+.bjt-seat .pcard .corner b { font-size: .7rem; }
+.bjt-seat .pcard .tl { top: 3px; left: 3px; }
+.bjt-seat .pcard .br { bottom: 3px; right: 3px; }
+.bjt-seat .pcard .pip { font-size: 1.35rem; }
+.bjt-seat .pcard.face .pip { inset: 14px 10px; border-width: 1px; border-radius: 4px; }
+.bjt-seat .pcard.face .pip i { font-size: .72rem; }
+.bjt-seat .pcard.face .pip em { font-size: .58rem; }
+.bjt-seat .cards { justify-content: center; gap: .25rem; flex-wrap: wrap; min-height: 55px; padding: 0; }
+.bjt-felt .dealer-zone .pcard { animation-name: bjt-card; }
+@keyframes bjt-card { from { opacity: 0; transform: translateY(-12px) rotate(-5deg); } }
+.bjt-seat .verdict { position: static; transform: none; display: inline-block; margin-top: .3rem; font-size: .72rem; }
+.bjt-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.bjt-controls p { margin: 0; flex: 1 1 13rem; }
+.bjt-bet { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: .55rem; }
+.bjt-bet .field { width: 7.5rem; }
+.bjt-net { color: var(--gold); margin: .55rem 0 0; font-size: .82rem; }

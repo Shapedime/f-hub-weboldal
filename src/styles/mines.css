@@ -1,0 +1,24 @@
+.mines { display: grid; gap: 1.15rem; }
+.mines .page-head { margin: 0; }
+.mines-play { display: grid; justify-items: center; gap: .75rem; background: radial-gradient(ellipse at 50% 70%, #0c303a, #101627 74%); }
+.mines-play > .row { justify-content: center; }
+.mines-toolbar { width: min(100%, 550px); display: flex; flex-wrap: wrap; gap: .4rem; justify-content: space-between; }
+.mines-status { margin: 0; color: var(--gold); text-align: center; }
+.mines-board { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: clamp(2px, .7vw, 6px); width: min(100%, 550px); }
+.mine-cell { display: grid; place-items: center; padding: 0; border: 1px solid #47796f; border-radius: 6px; aspect-ratio: 1;
+  background: linear-gradient(140deg, #1d6762, #163d4b); color: var(--gold); font-weight: 850; font-size: clamp(.64rem, 2.7vw, 1.24rem); cursor: pointer; }
+.mine-cell:hover { border-color: #b7ffe8; }
+.mine-cell.open { background: #0a1620; border-color: #243f48; color: #e9c2ff; }
+.mine-cell.open.n1 { color: #76caff; }
+.mine-cell.open.n2 { color: #83e6ad; }
+.mine-cell.open.n3 { color: #ff9a9d; }
+.mine-cell.open.n4 { color: #9daaff; }
+.mine-cell.open.n5 { color: #f9bc73; }
+.mine-cell.mine { background: #5d273e; color: #ffe2af; }
+.mine-cell.hit { background: #a82f45; }
+.cash-mines { --columns: 5; max-width: 440px; }
+.cash-mines .mine-cell:disabled { cursor: default; }
+.cash-mines .mine-cell.gem { background: #103341; color: var(--gold); border-color: #b89355; }
+.mines-bet { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; justify-content: center; }
+.mines-bet .field { width: 7.5rem; }
+.mines-cash { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; }

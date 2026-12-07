@@ -24,7 +24,8 @@ function bj_finish(int $userId, array $state): void {
 }
 
 function bj_response(int $userId, $state, array $shoe): array {
-    return ['game' => $state ? bj_view($state, $shoe) : null, 'balance' => (int)reload_user($userId)['coins'], 'shoeLeft' => count($shoe)];
+    $game = $state ? bj_view($state, $shoe) + ['turn' => $state['turn'] ?? null] : null;
+    return ['game' => $game, 'balance' => (int)reload_user($userId)['coins'], 'shoeLeft' => count($shoe)];
 }
 
 function api_blackjack_state(): array {
@@ -37,6 +38,7 @@ function api_blackjack_deal(): array {
     $user = require_user();
     rate_limit('bj:' . $user['id'], 60, 60, 'Lassíts egy kicsit!');
     $bet = int_in('bet', BJ_MIN_BET, BJ_MAX_BET);
+    if ($bet % 2 !== 0) fail('A tét páros egész szám legyen.');
     $id = (int)$user['id'];
     return tx(function () use ($id, $bet) {
         list($shoe, $game) = bj_load($id);
@@ -44,6 +46,7 @@ function api_blackjack_deal(): array {
         ledger($id, -$bet, 'blackjack', 'Blackjack tét');
         $before = count($shoe);
         $state = bj_deal($shoe, $bet);
+        $state['turn'] = bin2hex(random_bytes(12));
         $state['shuffled'] = count($shoe) > $before;
         if ($state['phase'] === 'done') bj_finish($id, $state);
         bj_save($id, $shoe, $state);
@@ -56,14 +59,17 @@ function api_blackjack_act(): array {
     $user = require_user();
     rate_limit('bj:' . $user['id'], 120, 60, 'Lassíts egy kicsit!');
     $action = str_in('action', 12);
+    $turn = str_in('turn', 24, false);
     $id = (int)$user['id'];
-    return tx(function () use ($id, $action) {
+    return tx(function () use ($id, $action, $turn) {
         list($shoe, $state) = bj_load($id);
         if (!$state || $state['phase'] === 'done') fail('Nincs folyamatban leosztás.', 409);
+        if ($turn !== '' && !hash_equals($state['turn'] ?? '', $turn)) fail('Ez a kéz már változott. Az asztal frissült.', 409);
         if (!in_array($action, bj_options($state), true)) fail('Ez a lépés most nem lehetséges.');
         $cost = bj_cost($state, $action);
         if ($cost > 0) ledger($id, -$cost, 'blackjack', ['double' => 'Duplázás', 'split' => 'Splitelés', 'insure' => 'Biztosítás'][$action]);
         $state = bj_act($state, $shoe, $action);
+        $state['turn'] = bin2hex(random_bytes(12));
         $state['shuffled'] = false;
         if ($state['phase'] === 'done') bj_finish($id, $state);
         bj_save($id, $shoe, $state);

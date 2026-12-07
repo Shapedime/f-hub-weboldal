@@ -90,7 +90,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           const fresh = data.messages.filter(m => m.user?.id !== data.user.id && m.kind === 'user')
           const last = fresh.at(-1)
           if (last && fresh.length === 1)
-            showNotification(`${last.user?.displayName ?? 'ShapeVerse'} a chatben`, last.body, '#/chat')
+            showNotification(`${last.user?.displayName ?? 'Shape Volley'} a chatben`, last.body, '#/chat')
           else if (last)
             showNotification(`${fresh.length} új chatüzenet`, `${last.user?.displayName}: ${last.body}`, '#/chat')
         }

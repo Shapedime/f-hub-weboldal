@@ -21,8 +21,8 @@ function create_user(string $email, string $username, string $passwordHash, $goo
         $id = (int)db()->lastInsertId();
         ledger($id, $start, 'start', 'Kezdőtőke');
         grant($id, 'welcome');
-        notify($id, 'info', '👋 Üdv a ShapeVerse-ben!', 'Kaptál ' . $start . ' Dime kezdőtőkét. Vedd fel a napi bónuszt is!', '#/');
-        system_chat('👋 ' . $username . ' csatlakozott a ShapeVerse-hez!');
+        notify($id, 'info', '👋 Üdv a Shape Volley-ben!', 'Kaptál ' . $start . ' Dime kezdőtőkét. Vedd fel a napi bónuszt is!', '#/');
+        system_chat('👋 ' . $username . ' csatlakozott a Shape Volley-hez!');
         return reload_user($id);
     });
 }
@@ -92,31 +92,40 @@ function google_claims(string $token, string $clientId): array {
 }
 
 function api_auth_google(): array {
+    if (!google_secure_origin()) fail('A Google-belépéshez HTTPS szükséges.', 503);
     rate_limit('google:' . client_ip(), 150, 600);
     $clientId = setting('google_client_id', '');
     if ($clientId === '') fail('A Google-belépés még nincs beállítva.', 503);
     $claims = google_claims(str_in('credential', 4096), $clientId);
     $email = strtolower($claims['email']);
-    $user = one('SELECT * FROM users WHERE google_sub = ?', [$claims['sub']]);
-    if (!$user && is_admin_email($email)) {
-        // The founder's verified Google account is linked to the pre-created admin account.
-        $user = one("SELECT * FROM users WHERE username = 'ShapeDime'");
-        q('UPDATE users SET google_sub = ?, email = ?, role = ? WHERE id = ?', [$claims['sub'], $email, 'admin', $user['id']]);
-    }
-    if (!$user) {
+    $user = tx(function () use ($claims, $email) {
+        $sub = $claims['sub'];
+        $user = one('SELECT * FROM users WHERE google_sub = ?', [$sub]);
+        if ($user) return $user;
+        if (is_admin_email($email)) {
+            $user = one("SELECT * FROM users WHERE id = 1 AND username = 'ShapeDime'");
+            if (!$user || $user['google_sub'] !== null || $user['banned']) fail('Az adminfiókhoz ez a belépés nem kapcsolható.', 403);
+            q('UPDATE users SET google_sub = ?, email = ?, role = ? WHERE id = ?', [$sub, $email, 'admin', $user['id']]);
+            return reload_user((int)$user['id']);
+        }
         $user = one('SELECT * FROM users WHERE email = ?', [$email]);
-        if ($user) q('UPDATE users SET google_sub = ? WHERE id = ?', [$claims['sub'], $user['id']]);
-    }
-    if (!$user) {
+        if ($user) {
+            $authoritative = substr($email, -10) === '@gmail.com' || !empty($claims['hd']);
+            if (!$authoritative || $user['google_sub'] !== null || $user['banned']) {
+                fail('Ez az e-mail-cím már foglalt. Jelentkezz be a meglévő fiókoddal.', 409);
+            }
+            q('UPDATE users SET google_sub = ? WHERE id = ?', [$sub, $user['id']]);
+            return reload_user((int)$user['id']);
+        }
         $base = preg_replace('/[^\p{L}\p{N}_.\-]/u', '', explode('@', $email)[0]);
         if (mb_strlen($base) < 3) $base = 'jatekos';
         $base = mb_substr($base, 0, 15);
         $name = $base;
-        for ($i = 0; one('SELECT id FROM users WHERE username = ?', [$name]); $i++) $name = $base . random_int(10, 9999);
-        $user = create_user($email, $name, '', $claims['sub']);
+        while (one('SELECT id FROM users WHERE username = ?', [$name])) $name = $base . random_int(10, 9999);
+        $user = create_user($email, $name, '', $sub);
         if (!empty($claims['name'])) q('UPDATE users SET display_name = ? WHERE id = ?', [mb_substr($claims['name'], 0, 32), $user['id']]);
-    }
-    $user = reload_user((int)$user['id']);
+        return reload_user((int)$user['id']);
+    });
     if ($user['banned']) fail('Ez a fiók le van tiltva.', 403);
     start_session((int)$user['id']);
     return ['user' => self_user($user)];

@@ -1,5 +1,6 @@
 <?php
 if (!defined('SV')) { http_response_code(404); exit; }
+require_once __DIR__ . '/volley.php';
 
 function api_health(): array {
     header('Cache-Control: no-store');
@@ -25,10 +26,11 @@ function api_health(): array {
 
 function api_config(): array {
     return [
-        'googleClientId' => setting('google_client_id', ''),
+        'googleClientId' => google_secure_origin() ? setting('google_client_id', '') : '',
         'announcement' => setting('announcement', ''),
         'startingCoins' => (int)setting('starting_coins', '1000'),
         'dailyBase' => (int)setting('daily_base', '200'),
+        'volley' => volley_rules(),
         'achievements' => array_map(function ($a) {
             return ['icon' => $a[0], 'title' => $a[1], 'description' => $a[2], 'bonus' => $a[3]];
         }, achievement_list()),

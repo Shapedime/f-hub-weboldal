@@ -190,8 +190,8 @@
     "expect": "'amla'"
    },
    {
-    "label": "ShapeVerse",
-    "call": "fordit('ShapeVerse')",
+    "label": "Shape Volley",
+    "call": "fordit('Shape Volley')",
     "expect": "'esreVepahS'"
    },
    {
@@ -278,8 +278,8 @@
     "expect": "True"
    },
    {
-    "label": "ShapeVerse",
-    "call": "palindrom('ShapeVerse')",
+    "label": "Shape Volley",
+    "call": "palindrom('Shape Volley')",
     "expect": "False"
    },
    {

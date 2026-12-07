@@ -63,7 +63,7 @@ function Overview({ status }: { status: Status | null }) {
     <div className="code-page">
       <header className="page-head">
         <div>
-          <span className="eyebrow">ShapeVerse Akadémia</span>
+          <span className="eyebrow">Shape Volley Akadémia</span>
           <h1>Kódolj Dime-ért</h1>
           <p>Oldj meg Python-feladatokat közvetlenül a böngészőben, és minden helyes megoldásért egyszer Dime jár. A kódod a gépeden fut, egy igazi Python 3 értelmezőben.</p>
         </div>

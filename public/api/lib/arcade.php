@@ -9,7 +9,7 @@ function arcade_games(): array {
     return [
         'reflex' => ['min' => 29, 'rate' => 5, 'per' => 2, 'run' => 120, 'daily' => 400],
         'drop' => ['min' => 3, 'rate' => 8, 'per' => 0.5, 'run' => 150, 'daily' => 400],
-        'memory' => ['min' => 6, 'rate' => 150, 'per' => 0.1, 'run' => 120, 'daily' => 400],
+        'memory' => ['min' => 3, 'rate' => 150, 'per' => 0.1, 'run' => 120, 'daily' => 400],
     ];
 }
 

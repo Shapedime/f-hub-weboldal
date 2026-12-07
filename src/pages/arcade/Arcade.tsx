@@ -12,8 +12,8 @@ import Reflex from './Reflex'
 
 const HOW: Record<string, string[]> = {
   reflex: ['30 másodperced van.', 'Kattints (vagy koppints) a felvillanó célpontokra, mielőtt eltűnnek.', 'Minden találat 1 pont, egy pont 2 Dime-ot ér.'],
-  drop: ['Mozgasd az aranylapot egérrel, ujjal vagy a ← → nyilakkal.', 'Kerüld a türkiz blokkokat, és gyűjtsd az aranyszínű Dime-okat (+5 pont).', 'Minden túlélt másodperc 1 pont, 2 pont 1 Dime-ot ér.'],
-  memory: ['Fordíts fel két kártyát: ha egyformák, nyitva maradnak.', 'Találd meg mind a 8 párt minél kevesebb lépésből és minél gyorsabban.', 'A pontszám 10 pontonként 1 Dime-ot ér.'],
+  drop: ['Irányítsd a robotot egérrel, ujjal vagy a ← → nyilakkal.', 'Kerüld a türkiz blokkokat, és gyűjtsd az aranyszínű Dime-okat (+5 pont).', 'Minden túlélt másodperc 1 pont, 2 pont 1 Dime-ot ér.'],
+  memory: ['Fordíts fel két kártyát. A megtalált párok nyitva maradnak.', 'A három szinten 6, 8 és 12 párt keresel. Szintenként befejezheted a játékot vagy továbbmehetsz.', 'Minél kevesebb lépésből végzel, annál több pontot kapsz. 10 pont 1 Dime-ot ér.'],
 }
 
 export default function Arcade({ game }: { game: string }) {

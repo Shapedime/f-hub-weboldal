@@ -25,6 +25,8 @@ interface Profile extends PublicUser {
 interface Tx { id: number; delta: number; balance: number; reason: string; note: string; at: number }
 
 const REASONS: Record<string, string> = {
+  volley: '🏐 Beach Volley',
+  mines: '◆ Mines', slot: '🏐 Labdás slot', daily_spin: '🏐 Napi pörgetés',
   start: '🎁 Kezdőtőke', daily: '📅 Napi bónusz', roulette: '🎡 Rulett', blackjack: '🃏 Blackjack', code: '🐍 Kódolás', arcade: '🕹️ Arcade',
   achievement: '🏆 Achievement', admin: '👑 Admin', transfer_in: '📥 Kapott', transfer_out: '📤 Küldött',
 }

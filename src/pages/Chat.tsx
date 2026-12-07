@@ -101,7 +101,7 @@ export default function Chat() {
         <header className="chat-head">
           <div>
             <h1># közösség</h1>
-            <p className="muted">A ShapeVerse közös csoportchatje · {online.length} online</p>
+            <p className="muted">A Shape Volley közös csoportchatje · {online.length} online</p>
           </div>
         </header>
         <div className="messages" ref={list} onScroll={onScroll}>

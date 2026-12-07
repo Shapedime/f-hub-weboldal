@@ -188,3 +188,5 @@
   .result-badge { right: .6rem; top: .6rem; padding: .5rem .8rem; }
   .result-badge b { font-size: 1.8rem; }
 }
+.casino-symbol { display: flex; justify-content: center; align-items: center; gap: .45rem; color: var(--gold); font-size: clamp(1.5rem, 5vw, 3.2rem); }
+.casino-symbol span { display: grid; place-items: center; width: 1.65em; aspect-ratio: 1; background: #07151ebb; border: 1px solid #f6cc7866; border-radius: .24em; box-shadow: 0 3px 14px #0005; }

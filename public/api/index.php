@@ -1,5 +1,5 @@
 <?php
-// ShapeVerse API front controller: index.php?a=<module>.<action>
+// Shape Volley API front controller: index.php?a=<module>.<action>
 define('SV', true);
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
@@ -27,8 +27,14 @@ $routes = [
     'economy.daily' => ['economy'], 'economy.leaderboard' => ['economy'], 'economy.users' => ['economy'],
     'roulette.spin' => ['roulette'], 'roulette.stats' => ['roulette'],
     'blackjack.state' => ['blackjack'], 'blackjack.deal' => ['blackjack'], 'blackjack.act' => ['blackjack'],
+    'bjtable.lobby' => ['bjtable'], 'bjtable.state' => ['bjtable'], 'bjtable.join' => ['bjtable'],
+    'bjtable.create' => ['bjtable'], 'bjtable.leave' => ['bjtable'], 'bjtable.start' => ['bjtable'], 'bjtable.act' => ['bjtable'],
+    'bjtable.bet' => ['bjtable'],
+    'mines.state' => ['mines'], 'mines.start' => ['mines'], 'mines.reveal' => ['mines'], 'mines.cash' => ['mines'],
+    'slot.state' => ['slot'], 'slot.spin' => ['slot'], 'slot.daily' => ['slot'],
     'code.status' => ['code'], 'code.solve' => ['code'],
     'arcade.start' => ['arcade'], 'arcade.finish' => ['arcade'], 'arcade.status' => ['arcade'],
+    'volley.status' => ['volley'], 'volley.story' => ['volley'],
     'admin.overview' => ['admin'], 'admin.users' => ['admin'], 'admin.adjust' => ['admin'], 'admin.update' => ['admin'],
     'admin.settings' => ['admin'], 'admin.broadcast' => ['admin'], 'admin.solutions' => ['admin'],
 ];
@@ -51,7 +57,7 @@ try {
 } catch (ApiError $e) {
     reply(['error' => $e->getMessage()], $e->status);
 } catch (Throwable $e) {
-    error_log('ShapeVerse API: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+    error_log('Shape Volley API: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
     $message = (strpos($e->getMessage(), 'database is locked') !== false)
         ? 'A szerver most túlterhelt, próbáld újra.' : 'Váratlan szerverhiba történt.';
     reply(['error' => $message], 500);

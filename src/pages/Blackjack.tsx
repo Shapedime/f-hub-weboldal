@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { DimeIcon } from '../components/Dime'
 import { Icon } from '../components/Icons'
-import { api } from '../lib/api'
+import { PlayingCard as Card } from '../components/PlayingCard'
+import { api, ApiError } from '../lib/api'
 import { dime, signed } from '../lib/format'
 import { Link } from '../lib/router'
 import { useSession } from '../lib/session-context'
@@ -14,6 +15,7 @@ interface Game {
   bet: number
   hands: Hand[]
   active: number
+  turn: string | null
   dealer: (number | null)[]
   dealerTotal: number
   dealerSoft: boolean
@@ -27,9 +29,7 @@ interface Game {
 }
 interface Reply { game: Game | null; balance: number; shoeLeft: number }
 
-const CHIPS = [5, 25, 100, 500, 2500]
-const SUITS = ['♠', '♥', '♦', '♣']
-const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
+const CHIPS = [2, 20, 100, 500, 2500]
 const RESULT: Record<string, string> = { win: 'Nyert', lose: 'Vesztett', push: 'Döntetlen', bust: 'Besokallt', blackjack: 'BLACKJACK!', surrender: 'Feladva' }
 const ACTION_LABEL: Record<Action, string> = { hit: 'Lapot kérek', stand: 'Megállok', double: 'Duplázás', split: 'Splitelés', surrender: 'Feladás', insure: 'Biztosítás', decline: 'Nem kérek' }
 
@@ -63,24 +63,10 @@ function basicStrategy(cards: number[], up: number, options: Action[]): Action {
   return 'hit'
 }
 
-function Card({ card, delay = 0 }: { card: number | null; delay?: number }) {
-  if (card === null) return <div className="pcard back" style={{ animationDelay: `${delay}ms` }}><span /></div>
-  const suit = Math.floor(card / 13), rank = RANKS[card % 13]
-  const red = suit === 1 || suit === 2
-  const face = card % 13 >= 10
-  return (
-    <div className={'pcard' + (red ? ' red' : '') + (face ? ' face' : '')} style={{ animationDelay: `${delay}ms` }} aria-label={rank + SUITS[suit]}>
-      <span className="corner tl"><b>{rank}</b>{SUITS[suit]}</span>
-      <span className="pip">{face ? <><i>{rank}</i><em>{SUITS[suit]}</em></> : SUITS[suit]}</span>
-      <span className="corner br"><b>{rank}</b>{SUITS[suit]}</span>
-    </div>
-  )
-}
-
 export default function Blackjack() {
   const { user, setBalance, toast } = useSession()
   const [game, setGame] = useState<Game | null>(null)
-  const [bet, setBet] = useState(25)
+  const [bet, setBet] = useState(20)
   const [busy, setBusy] = useState(false)
   const [shown, setShown] = useState(99)
   const [hint, setHint] = useState(() => localStorage.getItem('sv-bj-hint') === 'on')
@@ -91,7 +77,7 @@ export default function Blackjack() {
   useEffect(() => {
     api<Reply>('blackjack.state').then(r => {
       if (r.game && r.game.phase !== 'done') setGame(r.game)
-      if (r.game) setBet(r.game.bet)
+      if (r.game) setBet(r.game.bet - (r.game.bet % 2))
       setShoe({ left: r.shoeLeft, size: 312 })
     }).catch(e => toast('error', (e as Error).message))
   }, [toast])
@@ -144,8 +130,14 @@ export default function Blackjack() {
     if (busy || !game) return
     setBusy(true)
     try {
-      apply(await api<Reply>('blackjack.act', { action }))
-    } catch (e) { toast('error', (e as Error).message) } finally { setBusy(false) }
+      apply(await api<Reply>('blackjack.act', { action, turn: game.turn ?? '' }))
+    } catch (e) {
+      toast('error', (e as Error).message)
+      if (e instanceof ApiError && e.status === 409) {
+        const latest = await api<Reply>('blackjack.state').catch(() => null)
+        if (latest) { setGame(latest.game); setShown(99); setBalance(latest.balance) }
+      }
+    } finally { setBusy(false) }
   }
 
   const toggleHint = () => {
@@ -173,8 +165,8 @@ export default function Blackjack() {
     <div className="blackjack">
       <header className="page-head compact">
         <div>
-          <Link to="/kaszino" className="back-link">← Kaszinó</Link>
-          <h1>Blackjack</h1>
+          <Link to="/kaszino/blackjack" className="back-link">← Blackjack-asztalok</Link>
+          <h1>Egyéni blackjack</h1>
         </div>
         <div className="row">
           <span className="pill teal">6 pakli</span>
@@ -202,6 +194,7 @@ export default function Blackjack() {
             <div className={'hands n' + game.hands.length}>
               {game.hands.map((h, i) => (
                 <div key={i} className={'hand' + (game.phase === 'player' && i === game.active ? ' active' : '') + (finished && h.result ? ' ' + h.result : '')}>
+                  <div className="zone-label">{i + 1}. kéz {game.phase === 'player' && (i === game.active ? ' · Ez van soron' : h.done ? ' · Kész' : ' · Vár')}</div>
                   <div className="cards">{h.cards.map((c, j) => <Card key={j + '-' + c} card={c} delay={j < 2 && !h.fromSplit ? j * 320 + 160 : 0} />)}</div>
                   <div className="hand-info">
                     <b className="total">{h.soft && h.total < 21 ? `${h.total - 10}/${h.total}` : h.total}</b>
@@ -221,6 +214,9 @@ export default function Blackjack() {
       <div className="bj-controls">
         {playing ? (
           <>
+            {game!.phase === 'player' && <p className="prompt" aria-live="polite">
+              A(z) {game!.active + 1}. kéz van soron. A művelet erre a kézre érvényes.
+            </p>}
             {game!.phase === 'insurance' && <p className="prompt">Az osztó ászt mutat. Kérsz biztosítást a téted feléért ({dime(Math.floor(game!.bet / 2))} ◆)? Ha az osztónak blackjackje van, 2:1-et fizet.</p>}
             <div className="actions">
               {game!.options.map(a => {
@@ -250,7 +246,7 @@ export default function Blackjack() {
               </div>
               <div className="rack-info"><small>Tét</small><b><DimeIcon /> {dime(bet)}</b></div>
               <button className="button small" onClick={() => setBet(2)} disabled={revealing}>Törlés</button>
-              <button className="button small" onClick={() => setBet(b => Math.max(2, Math.min(10000, b * 2, user?.coins ?? b * 2)))} disabled={revealing}>×2</button>
+              <button className="button small" onClick={() => setBet(b => Math.max(2, Math.floor(Math.min(10000, b * 2, user?.coins ?? b * 2) / 2) * 2))} disabled={revealing}>×2</button>
               <button className="button primary large" onClick={deal} disabled={busy || revealing || bet < 2 || !affordable(bet)}>Osztás</button>
             </div>
           </>
@@ -268,6 +264,7 @@ export default function Blackjack() {
           <li>Cél: 21-hez közelebb kerülni, mint az osztó, túllépés nélkül. A figurák 10-et, az ász 1-et vagy 11-et ér.</li>
           <li>Az osztó minden 17-en megáll (lágy 17-en is). Ász vagy tízes felfordított lapnál megnézi, van-e blackjackje.</li>
           <li>Blackjack (ász + tízes az első két lapból) 3:2-t fizet; sima nyerés 1:1. Biztosítás 2:1.</li>
+          <li>A tétek páros, egész Dime-összegek, így a fél tét is pontosan elszámolható.</li>
           <li>Duplázás bármely két lapra, splitelés után is. Split legfeljebb 4 kézig; split ászok egy-egy lapot kapnak.</li>
           <li>Késői feladás: az első döntésnél feladhatod a leosztást, ekkor a téted felét visszakapod.</li>
         </ul>

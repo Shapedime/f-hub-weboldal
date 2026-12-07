@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Me } from '../lib/api'
-import { timeAgo } from '../lib/format'
+import { dime, timeAgo } from '../lib/format'
 import { askNotifyPermission, notifyPermission } from '../lib/notify'
 import { Link, navigate } from '../lib/router'
 import { useSession } from '../lib/session-context'
@@ -28,11 +28,13 @@ export function Layout({ route, children }: { route: string; children: ReactNode
   const items = user?.role === 'admin' ? [...nav, { to: '/admin', label: 'Admin', icon: 'shield' as IconName, match: '/admin' }] : nav
   return (
     <div className="shell">
+      <button className="skip-content" onClick={() => document.getElementById('main-content')?.focus()}>Ugrás a tartalomra</button>
       <aside className="sidebar">
-        <Link to="/" className="brand" aria-label="ShapeVerse kezdőlap"><Wordmark /></Link>
+        <Link to="/" className="brand" aria-label="Shape Volley kezdőlap"><Wordmark /></Link>
         <nav aria-label="Fő navigáció">
           {items.map(item => (
-            <Link key={item.to} to={item.to} className={'nav-item' + (active(route, item.match) ? ' active' : '')}>
+            <Link key={item.to} to={item.to} className={'nav-item' + (active(route, item.match) ? ' active' : '')}
+              aria-current={active(route, item.match) ? 'page' : undefined}>
               <Icon name={item.icon} />
               <span>{item.label}</span>
               {item.to === '/chat' && online.length > 0 && <em className="nav-badge">{online.length}</em>}
@@ -55,11 +57,15 @@ export function Layout({ route, children }: { route: string; children: ReactNode
         <TopBar route={route} />
         {config?.announcement && <div className="announcement"><Icon name="bell" size={16} /> {config.announcement}</div>}
         {user && <PermissionBanner />}
-        <main className="page" key={route.split('/')[1]}>{children}</main>
+        <main id="main-content" className="page" tabIndex={-1} key={route.split('/')[1]}>
+          {children}
+          <footer className="mobile-fineprint fineprint">A Dime virtuális pénz, valódira nem váltható.</footer>
+        </main>
       </div>
       <nav className="tabbar" aria-label="Mobil navigáció">
         {items.slice(0, 5).map(item => (
-          <Link key={item.to} to={item.to} className={active(route, item.match) ? 'active' : ''}>
+          <Link key={item.to} to={item.to} className={active(route, item.match) ? 'active' : ''}
+            aria-current={active(route, item.match) ? 'page' : undefined}>
             <Icon name={item.icon} size={22} />
             <span>{item.label}</span>
           </Link>
@@ -87,16 +93,16 @@ function TopBar({ route }: { route: string }) {
   }
   return (
     <header className="topbar">
-      <Link to="/" className="brand mobile-only" aria-label="ShapeVerse kezdőlap"><Wordmark /></Link>
+      <Link to="/" className="brand mobile-only" aria-label="Shape Volley kezdőlap"><Wordmark /></Link>
       <div className="topbar-spacer" />
       {user ? (
         <>
           {user.dailyReady && (
-            <button className="button gift-button" onClick={claim} disabled={claiming}>
+            <button className="button gift-button" aria-label="Napi bónusz" onClick={claim} disabled={claiming}>
               <Icon name="gift" size={18} /> <span className="hide-sm">Napi bónusz</span>
             </button>
           )}
-          <Link to="/profil" className="balance" title="Egyenleg">
+          <Link to="/profil" className="balance" aria-label={'Egyenleg ' + dime(user.coins) + ' Dime'}>
             <DimeIcon size={18} />
             <b><Counter value={user.coins} /></b>
           </Link>
@@ -105,8 +111,8 @@ function TopBar({ route }: { route: string }) {
         </>
       ) : (
         <>
-          <Link to="/belepes" className="button ghost">Belépés</Link>
-          <Link to="/belepes/regisztracio" className="button primary">Regisztráció</Link>
+          <Link to="/belepes" className="button ghost auth-link">Belépés</Link>
+          <Link to="/belepes/regisztracio" className="button primary auth-link">Regisztráció</Link>
         </>
       )}
     </header>

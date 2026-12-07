@@ -1,0 +1,31 @@
+.slot-machine { display: grid; justify-items: center; gap: .85rem; padding: 1.15rem; text-align: center;
+  border: 1px solid #f6cc784f; border-radius: 22px; background: radial-gradient(ellipse at 50% 0, #523448, #161529 65%); }
+.slots-page .slot-machine { max-width: 700px; gap: 1.15rem; padding: clamp(1.05rem, 3vw, 2rem); }
+.slot-machine h2 { font-size: 1.26rem; margin: 0; }
+.slot-reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 410px); gap: clamp(.25rem, 1vw, .65rem);
+  padding: .5rem; border: 1px solid #ffe3b16b; border-radius: 15px; background: #1b1524; }
+.slot-reel { position: relative; display: grid; place-items: center; overflow: hidden; min-width: 0;
+  height: clamp(3.2rem, 13vw, 6.4rem); border-radius: 8px; background: linear-gradient(#bdadb5, #fff5e0 30% 70%, #bdadb5);
+  box-shadow: inset 0 0 11px #1d102ca6; font-size: clamp(1.7rem, 6vw, 3.8rem); }
+.daily-slot .slot-reel { height: clamp(3rem, 8vw, 4.2rem); font-size: clamp(1.6rem, 5vw, 2.4rem); }
+.slot-strip { position: absolute; inset: 0 0 auto; display: grid; grid-auto-rows: 1fr; height: 1200%;
+  animation: reel-turn .62s cubic-bezier(.15, .55, .4, .94) infinite; animation-delay: var(--delay); }
+.slot-strip span { display: grid; place-items: center; }
+.slot-reels.spinning .slot-symbol { opacity: 0; }
+@keyframes reel-turn { to { transform: translateY(-50%); } }
+@media (prefers-reduced-motion: reduce) { .slot-strip { animation: none; } }
+.slot-controls { display: flex; justify-content: center; align-items: flex-end; gap: .65rem; flex-wrap: wrap; width: 100%; }
+.slot-controls .field { width: 8rem; text-align: left; }
+.button.slot-spin { min-width: 155px; background: #ae2135; color: #fff; border: 1px solid #ff7b83; font-weight: 850; }
+.button.slot-spin:not(:disabled):hover { background: #ca2a41; }
+.daily-slot .slot-spin { width: min(100%, 410px); }
+.slot-result { min-height: 1.35rem; margin: 0; color: var(--gold); font-weight: 750; }
+.slot-rules { width: min(100%, 600px); text-align: left; font-size: .87rem; }
+.slot-rules summary { cursor: pointer; color: #e6dfec; font-weight: 650; }
+.slot-rules p { margin: .65rem 0; }
+.slot-rules .table td, .slot-rules .table th { padding: .35rem .25rem; }
+.slot-history { list-style: none; padding: 0; margin: .65rem 0 0; display: grid; gap: .3rem; }
+.slot-history li { display: flex; justify-content: space-between; gap: .55rem; }
+.daily-rewards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+@media (max-width: 760px) { .daily-rewards-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 370px) { .slot-machine { padding-inline: .8rem; } }

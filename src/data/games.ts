@@ -44,8 +44,8 @@ export const games: GameEntry[] = [
   {
     id: 'memory',
     name: 'Shape Memory',
-    tagline: 'Formapárok villámtempóban',
-    description: 'Fordítsd fel a kártyákat és találd meg a párokat minél kevesebb lépésből.',
+    tagline: 'Illusztrált párok három szinten',
+    description: 'Jegyezd meg a strand, a sport és a nyár kártyáit. Szintenként egyre több pár vár.',
     href: '#/jatekok/memory',
     art: 'memory',
     tags: ['Memória', 'Logika'],

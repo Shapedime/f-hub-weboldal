@@ -13,6 +13,7 @@ export interface SiteConfig {
   announcement: string
   startingCoins: number
   dailyBase: number
+  volley?: { chapters: number[]; onlineWin: number; onlineDaily: number }
   achievements: Record<string, Achievement>
 }
 
