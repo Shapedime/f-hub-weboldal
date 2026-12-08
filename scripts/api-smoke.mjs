@@ -2,6 +2,7 @@
 // Usage: node scripts/api-smoke.mjs http://127.0.0.1:8000 [adminPassword]
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 const base = (process.argv[2] || 'http://127.0.0.1:8000').replace(/\/$/, '')
 const adminPassword = process.argv[3] || process.env.SV_ADMIN_PASSWORD || ''
@@ -86,20 +87,31 @@ for (let round = 0; round < 25; round++) {
 }
 await alice('blackjack.act', { action: 'hit' }, { expect: 409 })
 
-// Shared table: a single dealer, ordered turns and atomic Dime settlements.
+// Shared table: nobody can force an early deal, only players with bets get cards.
 const tableId = (await alice('bjtable.create', { name: 'Füstteszt ' + tag })).id
 await bob('bjtable.join', { table: tableId })
+const carol = client()
+const observer = (await carol('auth.register', { email: `carol${tag}@example.com`, username: `carol${tag}`, password: 'jelszo1234' })).user
+await carol('bjtable.join', { table: tableId })
 const lobby = await bob('bjtable.lobby')
-assert.equal(lobby.tables.find(table => table.id === tableId).members.length, 2)
-await bob('bjtable.start', { table: tableId }, { expect: 403 })
-await alice('bjtable.start', { table: tableId }, { expect: 409 })
+assert.equal(lobby.tables.find(table => table.id === tableId).members.length, 3)
+assert.equal((await alice('bjtable.state', { table: tableId })).betRemaining, 0)
 await alice('bjtable.bet', { table: tableId, bet: 15 }, { expect: 400 })
 const balanceBeforeTable = (await alice('auth.me')).user.coins
+const opened = await bob('bjtable.bet', { table: tableId, bet: 20 })
+assert.ok(opened.betRemaining > 0 && opened.betRemaining <= 10000)
 await alice('bjtable.bet', { table: tableId, bet: 20 })
-await bob('bjtable.bet', { table: tableId, bet: 20 })
+const early = await alice('bjtable.start', { table: tableId })
+assert.equal(early.phase, 'lobby')
+assert.equal(early.players.length, 0)
+assert.ok(early.betRemaining > 0 && early.betRemaining <= opened.betRemaining)
 assert.equal((await alice('auth.me')).user.coins, balanceBeforeTable, 'Ready bets are deducted only at deal')
-let table = await alice('bjtable.start', { table: tableId })
-await alice('bjtable.start', { table: tableId }, { expect: 409 })
+await sleep(early.betRemaining + 150)
+await carol('bjtable.bet', { table: tableId, bet: 20 }, { expect: 409 })
+let table = await alice('bjtable.state', { table: tableId })
+assert.equal(table.players.length, 2)
+assert.ok(!table.players.some(player => player.id === observer.id))
+assert.equal((await carol('auth.me')).user.coins, 1000)
 while (table.phase === 'player' || table.phase === 'insurance') {
   const isAlice = table.active.id === reg.user.id
   const active = isAlice ? alice : bob
@@ -117,6 +129,7 @@ assert.ok([0, 100].includes(tableBalance - balanceBeforeTable - table.players.fi
 assert.deepEqual((await bob('bjtable.state', { table: tableId })).dealer, table.dealer)
 await bob('bjtable.leave', { table: tableId })
 await alice('bjtable.leave', { table: tableId })
+await carol('bjtable.leave', { table: tableId })
 
 // Story credits completed chapters once and catches up older local saves.
 assert.equal((await client()('volley.status')).progress, null)
@@ -127,6 +140,30 @@ assert.equal((await alice('volley.story', { completed: 5 })).reward, 0)
 assert.equal((await alice('volley.status')).progress.balance, tableBalance + 18500)
 assert.equal((await bob('volley.status')).progress.claimed, 0)
 await alice('volley.story', { completed: 6 }, { expect: 400 })
+
+// Purchased arcade modes and gifts are permanent. Claiming is idempotent.
+const catalogue = await carol('shop.status')
+assert.equal(catalogue.items.length, 9)
+await carol('arcade.start', { game: 'reflex', mode: 'reflex-focus' }, { expect: 403 })
+await carol('shop.buy', { item: 'memory-deep' }, { expect: 402 })
+const unlock = await carol('shop.buy', { item: 'reflex-focus' })
+assert.equal(unlock.balance, 650)
+assert.equal(unlock.purchased, true)
+assert.ok(unlock.items.find(item => item.id === 'reflex-focus').ownedAt)
+const retry = await carol('shop.buy', { item: 'reflex-focus' })
+assert.equal(retry.purchased, false)
+assert.equal(retry.balance, unlock.balance)
+assert.ok((await carol('arcade.start', { game: 'reflex', mode: 'reflex-focus' })).token)
+await carol('arcade.start', { game: 'drop', mode: 'reflex-focus' }, { expect: 404 })
+const gift = await carol('shop.buy', { item: 'drop-meteor', recipient: `bob${tag}` })
+assert.equal(gift.balance, 250)
+assert.ok((await bob('shop.status')).items.find(item => item.id === 'drop-meteor').ownedAt)
+assert.equal((await carol('shop.buy', { item: 'drop-meteor', recipient: `bob${tag}` })).balance, 250)
+await carol('achievements.claim', { code: 'shop_three' }, { expect: 409 })
+assert.equal((await carol('achievements.claim', { code: 'shop_first' })).balance, 310)
+assert.equal((await carol('achievements.claim', { code: 'shop_first' })).balance, 310)
+assert.equal((await carol('achievements.claim', { code: 'shop_gift' })).balance, 410)
+assert.ok((await alice('achievements.status')).items.find(item => item.code === 'volley_all_chapters').claimable)
 
 // Casino additions: independent slot draws, one free spin and private Mines layout.
 const slot = await alice('slot.state')

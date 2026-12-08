@@ -5,6 +5,11 @@ require_once __DIR__ . '/blackjack.php';
 const BJT_CAPACITY = 5;
 const BJT_HEARTBEAT = 60;
 const BJT_TURN_TIME = 40;
+const BJT_BET_TIME = 10000;
+
+function bjt_time(): int {
+    return (int)floor(microtime(true) * 1000);
+}
 
 function bjt_members(int $table): array {
     return q('SELECT s.user_id AS id, u.display_name AS name, s.bet FROM blackjack_seats s JOIN users u ON u.id = s.user_id
@@ -149,8 +154,8 @@ function bjt_view(array $row, ?array $state, array $members, int $user): array {
     }
     return [
         'id' => (int)$row['id'], 'name' => $row['name'], 'capacity' => BJT_CAPACITY, 'members' => $members,
-        'joined' => $joined, 'canStart' => $joined && !$playing && (int)$members[0]['id'] === $user
-            && (bool)array_filter(array_column($members, 'bet')),
+        'joined' => $joined, 'betDuration' => BJT_BET_TIME,
+        'betRemaining' => $playing ? 0 : max(0, (int)$row['bet_deadline'] - bjt_time()),
         'phase' => $state['phase'] ?? 'lobby',
         'dealer' => !$state ? [] : ($playing ? [$state['dealer'][0], null] : $state['dealer']),
         'players' => $players,
@@ -171,13 +176,14 @@ function api_bjtable_lobby(): array {
             $table = (int)$row['id'];
             $members = bjt_members($table);
             $state = $row['state'] ? json_decode($row['state'], true) : null;
-            if ($state && bjt_tick($state, $members)) bjt_save($table, $state);
+            bjt_sync($row, $state, $members);
             if (!$members && $row['created_at'] > 0 && $row['created_at'] < now() - 3600 && !bjt_playing($state)) {
                 q('DELETE FROM blackjack_tables WHERE id = ?', [$table]);
                 continue;
             }
             $tables[] = ['id' => $table, 'name' => $row['name'], 'capacity' => BJT_CAPACITY, 'members' => $members,
-                'joined' => in_array($id, array_map('intval', array_column($members, 'id')), true), 'playing' => bjt_playing($state)];
+                'joined' => in_array($id, array_map('intval', array_column($members, 'id')), true),
+                'playing' => bjt_playing($state), 'betRemaining' => max(0, (int)$row['bet_deadline'] - bjt_time())];
         }
         return ['tables' => $tables];
     });
@@ -207,17 +213,19 @@ function api_bjtable_create(): array {
 function api_bjtable_join(): array {
     $id = (int)require_user()['id'];
     $table = int_in('table', 1, PHP_INT_MAX);
-    return tx(function () use ($id, $table) {
+    $joined = tx(function () use ($id, $table) {
         bjt_clean();
         list($row, $state) = bjt_load($table);
         $members = bjt_members($table);
         if (in_array($id, array_map('intval', array_column($members, 'id')), true)) return ['id' => $table];
-        if ($state && bjt_tick($state, $members)) bjt_save($table, $state);
-        if (bjt_playing($state)) fail('A kör már elindult. A következőnél ülhetsz le.', 409);
+        bjt_sync($row, $state, $members);
+        if (bjt_playing($state)) return null;
         if (count($members) >= BJT_CAPACITY) fail('Megtelt az asztal. Válassz egy másikat.', 409);
         bjt_join($table, $id);
         return ['id' => $table];
     });
+    if (!$joined) fail('A kör már elindult. A következőnél ülhetsz le.', 409);
+    return $joined;
 }
 
 function api_bjtable_state(): array {
@@ -228,7 +236,7 @@ function api_bjtable_state(): array {
         q('UPDATE blackjack_seats SET seen_at = ? WHERE user_id = ? AND table_id = ? AND seen_at BETWEEN ? AND ?',
             [now(), $id, $table, now() - BJT_HEARTBEAT, now() - 8]);
         $members = bjt_members($table);
-        if ($state && bjt_tick($state, $members)) bjt_save($table, $state);
+        bjt_sync($row, $state, $members);
         return bjt_view($row, $state, $members, $id);
     });
 }
@@ -237,10 +245,12 @@ function api_bjtable_leave(): array {
     $id = (int)require_user()['id'];
     $table = int_in('table', 1, PHP_INT_MAX);
     return tx(function () use ($id, $table) {
-        q('DELETE FROM blackjack_seats WHERE user_id = ? AND table_id = ?', [$id, $table]);
         list($row, $state) = bjt_load($table);
         $members = bjt_members($table);
-        if ($state && bjt_tick($state, $members)) bjt_save($table, $state);
+        bjt_sync($row, $state, $members);
+        q('DELETE FROM blackjack_seats WHERE user_id = ? AND table_id = ?', [$id, $table]);
+        $members = bjt_members($table);
+        bjt_sync($row, $state, $members);
         return ['ok' => true];
     });
 }
@@ -249,62 +259,78 @@ function api_bjtable_bet(): array {
     $id = (int)require_user()['id'];
     $table = int_in('table', 1, PHP_INT_MAX);
     $bet = int_in('bet', 0, BJ_MAX_BET);
-    if ($bet % 2 !== 0) fail('A tét páros egész szám legyen.');
-    return tx(function () use ($id, $table, $bet) {
-        list($row, $state) = bjt_load($table);
-        if (bjt_playing($state)) fail('A következő körre tehetsz tétet.', 409);
-        if ($bet > (int)reload_user($id)['coins']) fail('Nincs elég Dime az egyenlegeden.', 402);
-        $updated = q('UPDATE blackjack_seats SET bet = ? WHERE table_id = ? AND user_id = ? AND seen_at >= ?',
-            [$bet, $table, $id, now() - BJT_HEARTBEAT]);
-        if (!$updated->rowCount()) fail('Ülj le az asztalhoz a téthez.', 409);
-        return bjt_view($row, $state, bjt_members($table), $id);
-    });
-}
-
-function api_bjtable_start(): array {
-    $id = (int)require_user()['id'];
-    $table = int_in('table', 1, PHP_INT_MAX);
     $round = str_in('round', 24, false);
-    return tx(function () use ($id, $table, $round) {
+    if ($bet % 2 !== 0) fail('A tét páros egész szám legyen.');
+    $result = tx(function () use ($id, $table, $bet, $round) {
         list($row, $state) = bjt_load($table);
         $members = bjt_members($table);
-        if (!$members || (int)$members[0]['id'] !== $id) fail('Az elsőként leült játékos oszthat.', 403);
-        if (bjt_playing($state) || ($state['round'] ?? '') !== $round) fail('Az asztal állapota megváltozott.', 409);
-        $entries = [];
-        foreach ($members as $member) {
-            $player = (int)$member['id'];
-            $bet = (int)$member['bet'];
-            if (!$bet || $bet > (int)reload_user($player)['coins']) continue;
-            ledger($player, -$bet, 'blackjack', 'Közös blackjack tét');
-            $entries[] = $member;
+        $expired = $row['bet_deadline'] && (int)$row['bet_deadline'] <= bjt_time();
+        bjt_sync($row, $state, $members);
+        if ($expired || bjt_playing($state) || ($state['round'] ?? '') !== $round) return null;
+        if ($bet > (int)reload_user($id)['coins']) fail('Nincs elég Dime az egyenlegeden.', 402);
+        $updated = q('UPDATE blackjack_seats SET bet = ?, seen_at = ? WHERE table_id = ? AND user_id = ? AND seen_at >= ?',
+            [$bet, now(), $table, $id, now() - BJT_HEARTBEAT]);
+        if (!$updated->rowCount()) fail('Ülj le az asztalhoz a téthez.', 409);
+        if ($bet && !$row['bet_deadline']) {
+            $row['bet_deadline'] = bjt_time() + BJT_BET_TIME;
+            q('UPDATE blackjack_tables SET bet_deadline = ? WHERE id = ?', [$row['bet_deadline'], $table]);
         }
-        if (!$entries) fail('Az osztáshoz legalább egy fedezett tét kell.', 409);
-        q('UPDATE blackjack_seats SET bet = 0 WHERE table_id = ?', [$table]);
-        $shoe = $state['shoe'] ?? [];
-        if (bj_needs_shuffle($shoe)) $shoe = bj_new_shoe();
-        $hands = [];
-        foreach ($entries as $member) $hands[$member['id']] = [bj_draw($shoe)];
-        $dealer = [bj_draw($shoe)];
-        foreach ($entries as $member) $hands[$member['id']][] = bj_draw($shoe);
-        $dealer[] = bj_draw($shoe);
-        $insurance = bj_rank_value($dealer[0]) === 11;
-        $players = [];
-        foreach ($entries as $member) {
-            $player = (int)$member['id'];
-            $bet = (int)$member['bet'];
-            grant($player, 'first_hand');
-            $players[] = ['id' => $player, 'name' => $member['name'], 'answered' => false,
-                'game' => ['phase' => $insurance ? 'insurance' : 'player', 'bet' => $bet,
-                    'hands' => [bj_hand($hands[$player], $bet)], 'active' => 0,
-                    'wagered' => $bet, 'insurance' => 0, 'insuranceReturned' => 0]];
-        }
-        $state = ['phase' => $insurance ? 'insurance' : 'player', 'players' => $players, 'active' => 0,
-            'dealer' => $dealer, 'shoe' => $shoe, 'round' => bin2hex(random_bytes(12))];
-        if (!$insurance) bjt_begin_player($state);
-        bjt_advance($state, array_map('intval', array_column($members, 'id')));
-        bjt_save($table, $state);
         return bjt_view($row, $state, bjt_members($table), $id);
     });
+    if (!$result) fail('A tétidő lejárt. A következő körre tehetsz tétet.', 409);
+    return $result;
+}
+
+/** Older clients can refresh with this action. The server clock is the only way to deal. */
+function api_bjtable_start(): array {
+    return api_bjtable_state();
+}
+
+function bjt_sync(array &$row, ?array &$state, array &$members): void {
+    $table = (int)$row['id'];
+    if ($state && bjt_tick($state, $members)) bjt_save($table, $state);
+    if (bjt_playing($state) || !$row['bet_deadline'] || (int)$row['bet_deadline'] > bjt_time()) return;
+    $row['bet_deadline'] = 0;
+    q('UPDATE blackjack_tables SET bet_deadline = 0 WHERE id = ?', [$table]);
+    $state = bjt_deal_table($table, $state, $members);
+    bjt_save($table, $state);
+    $members = bjt_members($table);
+}
+
+function bjt_deal_table(int $table, ?array $state, array $members): ?array {
+    $entries = [];
+    foreach ($members as $member) {
+        $player = (int)$member['id'];
+        $bet = (int)$member['bet'];
+        if (!$bet || $bet > (int)reload_user($player)['coins']) continue;
+        ledger($player, -$bet, 'blackjack', 'Közös blackjack tét');
+        $entries[] = $member;
+    }
+    q('UPDATE blackjack_seats SET bet = 0 WHERE table_id = ?', [$table]);
+    if (!$entries) return $state;
+    $shoe = $state['shoe'] ?? [];
+    if (bj_needs_shuffle($shoe)) $shoe = bj_new_shoe();
+    $hands = [];
+    foreach ($entries as $member) $hands[$member['id']] = [bj_draw($shoe)];
+    $dealer = [bj_draw($shoe)];
+    foreach ($entries as $member) $hands[$member['id']][] = bj_draw($shoe);
+    $dealer[] = bj_draw($shoe);
+    $insurance = bj_rank_value($dealer[0]) === 11;
+    $players = [];
+    foreach ($entries as $member) {
+        $player = (int)$member['id'];
+        $bet = (int)$member['bet'];
+        grant($player, 'first_hand');
+        $players[] = ['id' => $player, 'name' => $member['name'], 'answered' => false,
+            'game' => ['phase' => $insurance ? 'insurance' : 'player', 'bet' => $bet,
+                'hands' => [bj_hand($hands[$player], $bet)], 'active' => 0,
+                'wagered' => $bet, 'insurance' => 0, 'insuranceReturned' => 0]];
+    }
+    $state = ['phase' => $insurance ? 'insurance' : 'player', 'players' => $players, 'active' => 0,
+        'dealer' => $dealer, 'shoe' => $shoe, 'round' => bin2hex(random_bytes(12))];
+    if (!$insurance) bjt_begin_player($state);
+    bjt_advance($state, array_map('intval', array_column($members, 'id')));
+    return $state;
 }
 
 function api_bjtable_act(): array {

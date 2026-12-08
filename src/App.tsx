@@ -19,6 +19,8 @@ const Arcade = lazy(() => import('./pages/arcade/Arcade'))
 const Mines = lazy(() => import('./pages/arcade/Mines'))
 const CasinoMines = lazy(() => import('./pages/CasinoMines'))
 const Slots = lazy(() => import('./pages/Slots'))
+const Shop = lazy(() => import('./pages/Shop'))
+const Achievements = lazy(() => import('./pages/Achievements'))
 
 function Loading() {
   return <div className="loading-screen"><div className="spinner" /></div>
@@ -63,7 +65,7 @@ function Page({ route }: { route: string }) {
     case 'jatekok':
       if (!sub) return <Games />
       if (sub === 'mines') return <Mines />
-      return <Members what="a játékgépekhez"><Arcade key={sub} game={sub} /></Members>
+      return <Members what="a játékgépekhez"><Arcade key={sub + '/' + (detail ?? '')} game={sub} mode={detail ?? ''} /></Members>
     case 'kaszino':
       if (sub === 'rulett') return <Members what="a rulettasztalhoz"><Roulette /></Members>
       if (sub === 'mines') return <Members what="a Mineshoz"><CasinoMines /></Members>
@@ -75,6 +77,8 @@ function Page({ route }: { route: string }) {
     case 'kodolas': return <Members what="a programozási feladatokhoz"><Code id={sub} /></Members>
     case 'chat': return <Members what="a csoportchathez"><Chat /></Members>
     case 'ranglista': return <Members what="a ranglistához"><Leaderboard /></Members>
+    case 'bolt': return <Members what="a Dime-bolthoz"><Shop /></Members>
+    case 'eredmenyek': return <Members what="az eredményeidhez"><Achievements /></Members>
     case 'profil': return <Members what="a profilokhoz"><Profile username={sub ? decodeURIComponent(sub) : undefined} /></Members>
     case 'admin': return <Members what="az admin panelhez"><Admin /></Members>
     default: return <NotFound />

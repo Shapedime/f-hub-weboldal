@@ -1,19 +1,23 @@
 import { useCanvas } from './useCanvas'
 
-interface Target { x: number; y: number; born: number; life: number; r: number; hue: number }
+interface Target { x: number; y: number; born: number; life: number; r: number; hue: number; decoy: boolean }
 interface Spark { x: number; y: number; vx: number; vy: number; life: number; hue: number }
 const DURATION = 30
 
-export default function Reflex({ onEnd }: { onEnd: (score: number) => void }) {
+export default function Reflex({ onEnd, mode = '' }: { onEnd: (score: number) => void; mode?: string }) {
+  const focus = mode === 'reflex-focus'
+  const rush = mode === 'reflex-rush'
+  const decoys = mode === 'reflex-decoys'
   const ref = useCanvas(canvas => {
     const g = { t: 0, score: 0, misses: 0, next: 0.4, targets: [] as Target[], sparks: [] as Spark[], done: false }
 
     const hit = (e: PointerEvent) => {
       const box = canvas.getBoundingClientRect()
       const x = e.clientX - box.left, y = e.clientY - box.top
-      const index = g.targets.findIndex(t => (t.x - x) ** 2 + (t.y - y) ** 2 <= (t.r + 6) ** 2)
+      const index = g.targets.findLastIndex(t => (t.x - x) ** 2 + (t.y - y) ** 2 <= (t.r + (focus ? 2 : 6)) ** 2)
       if (index < 0) { g.misses++; return }
       const [t] = g.targets.splice(index, 1)
+      if (t.decoy) { g.score = Math.max(0, g.score - 2); return }
       g.score++
       for (let i = 0; i < 14; i++) {
         const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 160
@@ -29,9 +33,11 @@ export default function Reflex({ onEnd }: { onEnd: (score: number) => void }) {
           const p = Math.min(1, g.t / DURATION)
           g.next -= dt
           if (g.next <= 0 && g.targets.length < 4) {
-            const r = 34 - p * 14
-            g.targets.push({ x: r + Math.random() * (w - 2 * r), y: 50 + r + Math.random() * (h - 60 - 2 * r), born: g.t, life: 1.7 - p * 0.8, r, hue: [320, 280, 190, 45][Math.floor(Math.random() * 4)] })
-            g.next = 0.85 - p * 0.45
+            const r = (34 - p * 14) * (focus ? 0.65 : 1)
+            const decoy = decoys && Math.random() < 0.3
+            g.targets.push({ x: r + Math.random() * (w - 2 * r), y: 50 + r + Math.random() * (h - 60 - 2 * r),
+              born: g.t, life: (1.7 - p * 0.8) * (rush ? .68 : 1), r, decoy, hue: decoy ? 0 : [320, 280, 190, 45][Math.floor(Math.random() * 4)] })
+            g.next = (0.85 - p * 0.45) * (rush ? .68 : 1)
           }
           g.targets = g.targets.filter(t => g.t - t.born < t.life)
           ctx.fillStyle = '#080b16'
@@ -45,7 +51,14 @@ export default function Reflex({ onEnd }: { onEnd: (score: number) => void }) {
             ctx.strokeStyle = `hsl(${t.hue} 90% 65%)`; ctx.lineWidth = 4
             ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.stroke()
             ctx.fillStyle = `hsla(${t.hue} 90% 60% / .85)`
-            ctx.beginPath(); ctx.arc(t.x, t.y, Math.max(2, t.r * k), 0, Math.PI * 2); ctx.fill()
+            ctx.beginPath()
+            if (t.decoy) {
+              const mark = t.r * .46
+              ctx.moveTo(t.x - mark, t.y - mark); ctx.lineTo(t.x + mark, t.y + mark)
+              ctx.moveTo(t.x - mark, t.y + mark); ctx.lineTo(t.x + mark, t.y - mark); ctx.stroke()
+            } else {
+              ctx.arc(t.x, t.y, Math.max(2, t.r * k), 0, Math.PI * 2); ctx.fill()
+            }
             ctx.shadowBlur = 0
           }
           g.sparks = g.sparks.filter(sp => (sp.life -= dt) > 0)

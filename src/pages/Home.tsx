@@ -80,6 +80,10 @@ function MemberHero({ user }: { user: Me }) {
         <span className="eyebrow">{user.role === 'admin' ? '👑 Admin' : 'Játékos'}</span>
         <h2>{greeting()}, <span className="shine">{user.displayName}</span>!</h2>
         <p>Egyenleged <Amount value={user.coins} size={18} /></p>
+        <div className="row home-wallet-links">
+          <Link to="/bolt" className="button small"><Icon name="shop" size={18} /> Dime-bolt</Link>
+          <Link to="/eredmenyek" className="button small"><Icon name="trophy" size={18} /> Eredményeim</Link>
+        </div>
       </div>
       <div className={'daily-card' + (user.dailyReady ? ' ready' : '')}>
         <div className="daily-top"><Icon name="gift" size={26} /><b>Napi bónusz</b></div>

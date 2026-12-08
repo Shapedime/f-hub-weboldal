@@ -9,6 +9,7 @@
 .daily-member { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .daily-member .hero-copy p { margin: .45rem 0 0; }
 .daily-member .hero-copy { min-width: 0; overflow-wrap: anywhere; }
+.home-wallet-links { margin-top: .75rem; gap: .45rem; }
 .daily-card .button { white-space: normal; text-align: center; }
 .streak { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
 .streak i { height: 8px; border-radius: 9px; background: var(--line-2); }

@@ -1,4 +1,5 @@
 .arcade-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1.4rem; }
+.arcade-section-head { margin: 1.4rem 0 -.45rem; flex-wrap: wrap; }
 .puzzle-art { aspect-ratio: 16 / 9; display: grid; grid-template: repeat(2, 1fr) / repeat(3, 1fr); gap: .3rem; padding: .8rem 20%; background: radial-gradient(ellipse, #195a5b, #101928); }
 .puzzle-art span { display: grid; place-items: center; border: 1px solid #d3ffe955; background: #0e2b3a; color: #a9e8e9; border-radius: .4rem; font-weight: 850; font-size: clamp(.9rem, 3vw, 1.6rem); }
 .puzzle-art span:nth-child(2), .puzzle-art span:nth-child(5) { color: var(--gold); }

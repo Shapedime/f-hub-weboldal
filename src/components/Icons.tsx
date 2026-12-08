@@ -11,6 +11,7 @@ const paths: Record<string, string> = {
   shield: 'M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6l-7-3ZM9 12l2 2 4-4',
   bell: 'M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15L6 16.5ZM10 20.5a2.2 2.2 0 0 0 4 0',
   gift: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1-3-5-4.5-5.5-2S10 7 12 7Zm0 0c1-3 5-4.5 5.5-2S14 7 12 7Z',
+  shop: 'M5 8h14l1.5 12h-17L5 8Zm4 2V6a3 3 0 0 1 6 0v4',
   logout: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',
   send: 'M4 12 20 4l-6 16-3-7-7-1Z',
   play: 'M8 5.5v13l10-6.5z',

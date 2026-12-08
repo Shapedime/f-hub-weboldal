@@ -25,6 +25,7 @@ interface Profile extends PublicUser {
 interface Tx { id: number; delta: number; balance: number; reason: string; note: string; at: number }
 
 const REASONS: Record<string, string> = {
+  shop: '🎟️ Dime-bolt',
   volley: '🏐 Beach Volley',
   mines: '◆ Mines', slot: '🏐 Labdás slot', daily_spin: '🏐 Napi pörgetés',
   start: '🎁 Kezdőtőke', daily: '📅 Napi bónusz', roulette: '🎡 Rulett', blackjack: '🃏 Blackjack', code: '🐍 Kódolás', arcade: '🕹️ Arcade',
@@ -90,7 +91,8 @@ export default function ProfilePage({ username }: { username?: string }) {
 
       {(!own || tab === 'overview') && (
         <section className="card">
-          <div className="card-head"><h2>Achievementek</h2><span className="pill gold">{unlocked.size}/{Object.keys(achievements).length}</span></div>
+          <div className="card-head"><h2>Achievementek</h2><div className="row"><span className="pill gold">{unlocked.size}/{Object.keys(achievements).length}</span>
+            {own && <Link to="/eredmenyek" className="button small">Jutalmak átvétele</Link>}</div></div>
           <div className="achievements">
             {Object.entries(achievements).map(([code, a]) => {
               const at = unlocked.get(code)

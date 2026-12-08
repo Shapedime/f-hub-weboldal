@@ -34,3 +34,37 @@
 .bjt-bet { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: .55rem; }
 .bjt-bet .field { width: 7.5rem; }
 .bjt-net { color: var(--gold); margin: .55rem 0 0; font-size: .82rem; }
+.bjt-lobby-card { border-top: 2px solid #5b998b; min-height: 12.5rem; }
+.bjt-lobby-card .button { margin-top: auto; }
+.bjt-clock { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto; gap: .55rem 1rem;
+  padding: .8rem 1rem; border: 1px solid #4e675f; border-radius: 14px; background: #102620; }
+.bjt-clock.running { border-color: #b69055; background: #2a2318; }
+.bjt-clock h2 { font-size: 1.05rem; }
+.bjt-clock p { margin: .2rem 0 0; color: #b9c9c4; font-size: .9rem; }
+.bjt-count { color: var(--gold); font-variant-numeric: tabular-nums; font-size: 1.65rem; }
+.bjt-count small { font-size: .8rem; }
+.bjt-clock progress { grid-column: 1 / -1; width: 100%; height: .4rem; border: 0; border-radius: 1rem; overflow: hidden; appearance: none; }
+.bjt-clock progress::-webkit-progress-bar { background: #56412b; }
+.bjt-clock progress::-webkit-progress-value { background: #f6cc78; }
+.bjt-clock progress::-moz-progress-bar { background: #f6cc78; }
+.bjt > .page-head, .bjt > .error-text { order: -2; }
+.bjt-clock, .bjt-controls.betting { order: -1; }
+.bjt-felt.bj-table { border-color: #664126; box-shadow: inset 0 0 0 2px #c59c5e70, inset 0 0 5rem #02251d, var(--shadow);
+  background: radial-gradient(ellipse at 50% 24%, #186957, #0b3934 71%); }
+.bjt-felt .dealer-zone { align-content: start; gap: .65rem; position: relative; }
+.bjt-rule { color: #e6ca8b; letter-spacing: .065em; font-weight: 650; text-align: center; font-size: .72rem; }
+.bjt-deck { display: grid; place-items: center; margin-left: -46px; width: 64px; height: 91px; border: 3px double #ead099;
+  border-radius: 8px; color: #ead099; background: repeating-linear-gradient(45deg,#303044 0 4px,#17182a 4px 8px);
+  font-size: 2rem; box-shadow: 4px 4px 0 #634c34, 8px 8px 0 #30251d; }
+.bjt-seat { background: #0c302bf2; box-shadow: 0 4px 16px #04201c6e; }
+.bjt-seat.current { background: #25504a; box-shadow: inset 0 0 0 1px #f6cc7860, 0 4px 12px #0f241d; }
+.bjt-seat h2 { margin: 0 0 .45rem; }
+.bjt-seat p { margin: .4rem 0 0; }
+.bjt-seat.open { box-shadow: none; background: #12392e88; }
+.bjt-seat .verdict { animation: none; }
+@media (max-width: 600px) {
+  .bjt-clock { padding: .65rem .8rem; }
+  .bjt-seat { padding: .45rem; }
+  .bjt-deck { margin-left: -38px; }
+  .bjt-controls.act-now { position: sticky; bottom: calc(3.75rem + env(safe-area-inset-bottom)); z-index: 12; background: #101927; }
+}

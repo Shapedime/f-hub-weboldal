@@ -7,12 +7,13 @@ Shape Volley is a ShapeDime site with games, a casino, Python challenges and a g
 - **Beach Volley rewards.** Story chapters pay 500, 1000, 2000, 5000 and 10000 ◆ once per account. The game page reads the local Unity autosave. Online wins pay 200 ◆ up to 1000 ◆ per day when both teams include a signed-in player. The room relay observes results from the host and requires an opposing guest to acknowledge the final snapshot.
 - **Casino.**
   - European roulette: single zero, every standard inside and outside bet. A bet covering *k* numbers pays 36/*k* − 1 to 1.
-  - Blackjack: 6 decks, the dealer stands on soft 17 and peeks for blackjack, blackjack pays 3:2, insurance pays 2:1. Double after split is allowed, up to 4 hands; split aces get one card each. Late surrender is allowed. Shared tables seat five people, share one dealer and take bets when the deal begins.
+  - Blackjack: 6 decks, the dealer stands on soft 17 and peeks for blackjack, blackjack pays 3:2, insurance pays 2:1. Double after split is allowed, up to 4 hands; split aces get one card each. Shared tables seat five people. The first wager opens a ten-second betting window. The server deals automatically to players with funded bets when that window closes.
   - Mines: close a round after any safe reveal, or clear all safe tiles for automatic payout. The server draws the grid and applies a 97% nominal return with whole-Dime rounding and a payout limit.
   - Ball Slots: three independent 20-position reels with 96.975% paid return. The homepage has one free spin per Budapest calendar day and pays 4000 ◆ for three volleyballs.
   - The server draws every outcome with `random_int`. The browser never sees the dealer's hole card.
 - **Python challenges.** There are 10 beginner, 5 medium, 3 hard and 1 "ultra giga mega pro" challenge in `src/data/challenges.json`. Code runs in the browser in Pyodide, inside a Web Worker with a time limit. Each challenge pays its reward once.
 - **Arcade games.** Reflex Pulse, Dime Drop and Shape Memory. The server checks each run's score against its duration and limits rewards per day.
+- **Dime shop and milestones.** Nine permanent arcade variants can be unlocked for yourself or gifted by username. Unlocks and Dime charges share a transaction. The achievements page shows progress from completed Beach Volley matches, story chapters, shop purchases and arcade play, including one-time claimable bonuses.
 - **Social.** The site has a group chat with @mentions, online presence, notifications and profile pictures. It shows browser notifications while a tab is open in the background, and it can be installed as a PWA.
 
 ## Development

@@ -30,7 +30,10 @@ function drawRunner(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   ctx.restore()
 }
 
-export default function Drop({ onEnd }: { onEnd: (score: number) => void }) {
+export default function Drop({ onEnd, mode = '' }: { onEnd: (score: number) => void; mode?: string }) {
+  const meteor = mode === 'drop-meteor'
+  const drift = mode === 'drop-drift'
+  const lanes = mode === 'drop-lanes'
   const ref = useCanvas(canvas => {
     const g = { t: 0, x: -1, target: -1, keys: { left: false, right: false }, items: [] as Thing[], spawn: 0.6, coinIn: 1.5, coins: 0, done: false, flash: 0 }
     const down = (e: KeyboardEvent) => {
@@ -58,7 +61,7 @@ export default function Drop({ onEnd }: { onEnd: (score: number) => void }) {
       frame(ctx, w, h, dt) {
           if (g.x < 0) { g.x = w / 2; g.target = w / 2 }
           g.t += dt
-          const speedUp = 1 + g.t / 25
+          const speedUp = 1 + g.t / (meteor ? 15 : 25)
           const pw = Math.max(48, Math.min(64, w * 0.12)), ph = 44, py = h - 58
           if (g.keys.left) g.target -= 520 * dt
           if (g.keys.right) g.target += 520 * dt
@@ -66,16 +69,29 @@ export default function Drop({ onEnd }: { onEnd: (score: number) => void }) {
           g.x += (g.target - g.x) * Math.min(1, dt * 18)
           g.spawn -= dt
           if (g.spawn <= 0) {
-            const bw = 40 + Math.random() * Math.min(140, w * 0.18)
-            g.items.push({ x: Math.random() * (w - bw), y: -20, w: bw, h: 18, v: (160 + Math.random() * 90) * speedUp, coin: false })
-            g.spawn = Math.max(0.22, 0.75 - g.t / 70)
+            const v = (meteor ? 210 : 160) * speedUp
+            if (lanes) {
+              const gap = Math.min(w * .5, Math.max(pw * 1.56, w * .17))
+              const left = 20 + Math.random() * Math.max(0, w - gap - 40)
+              g.items.push({ x: 0, y: -20, w: left, h: 18, v, coin: false },
+                { x: left + gap, y: -20, w: w - left - gap, h: 18, v, coin: false })
+              g.spawn = Math.max(.7, 1.65 - g.t / 90)
+            } else {
+              const width = 40 + Math.random() * Math.min(140, w * 0.18)
+              g.items.push({ x: Math.random() * (w - width), y: -20, w: width, h: 18, v: v + Math.random() * 90 * speedUp, coin: false })
+              g.spawn = Math.max(0.22, (meteor ? .57 : .75) - g.t / 70)
+            }
           }
           g.coinIn -= dt
           if (g.coinIn <= 0) {
             g.items.push({ x: 20 + Math.random() * (w - 40), y: -20, w: 22, h: 22, v: 190 * speedUp, coin: true })
             g.coinIn = 1.1 + Math.random() * 1.4
           }
-          for (const it of g.items) it.y += it.v * dt
+          const wind = drift ? Math.sin(g.t / 1.7) * 112 : 0
+          for (const it of g.items) {
+            it.y += it.v * dt
+            if (drift) it.x = Math.max(0, Math.min(w - it.w, it.x + wind * dt))
+          }
           const left = g.x - pw / 2
           for (const it of g.items) {
             const overlap = it.x < left + pw && it.x + it.w > left && it.y < py + ph && it.y + it.h > py
@@ -110,6 +126,10 @@ export default function Drop({ onEnd }: { onEnd: (score: number) => void }) {
           ctx.fillText(`${Math.floor(g.t) + g.coins * 5} pont`, 16, 34)
           ctx.textAlign = 'right'; ctx.fillStyle = '#f6cc78'
           ctx.fillText(`◆ ${g.coins}`, w - 16, 34)
+          if (drift) {
+            ctx.fillStyle = '#99f6e4'; ctx.font = '650 14px system-ui'; ctx.textAlign = 'center'
+            ctx.fillText(wind >= 0 ? 'Szél →' : '← Szél', w / 2, 60)
+          }
       },
     }
   })

@@ -19,6 +19,7 @@ export default function Games() {
   return (
     <div>
       <VolleySpotlight />
+      {userId && <div className="section-head arcade-section-head"><h2>Arcade</h2><Link to="/bolt" className="button small">Új módok a Dime-boltban</Link></div>}
       <div className="arcade-grid">
         {arcade.map(g => {
           const s = userId ? status[g.id] : undefined

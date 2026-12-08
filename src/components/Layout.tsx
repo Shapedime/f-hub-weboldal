@@ -16,6 +16,8 @@ const nav: { to: string; label: string; icon: IconName; match: string }[] = [
   { to: '/kodolas', label: 'Kódolás', icon: 'code', match: '/kodolas' },
   { to: '/chat', label: 'Chat', icon: 'chat', match: '/chat' },
   { to: '/ranglista', label: 'Ranglista', icon: 'trophy', match: '/ranglista' },
+  { to: '/bolt', label: 'Dime-bolt', icon: 'shop', match: '/bolt' },
+  { to: '/eredmenyek', label: 'Eredmények', icon: 'check', match: '/eredmenyek' },
 ]
 
 function active(route: string, match: string) {
@@ -185,6 +187,8 @@ function UserMenu() {
           </div>
           <Link to="/profil"><Icon name="user" size={18} /> Profilom</Link>
           <Link to="/ranglista"><Icon name="trophy" size={18} /> Ranglista</Link>
+          <Link to="/bolt"><Icon name="shop" size={18} /> Dime-bolt</Link>
+          <Link to="/eredmenyek"><Icon name="check" size={18} /> Eredményeim</Link>
           {user.role === 'admin' && <Link to="/admin"><Icon name="shield" size={18} /> Admin panel</Link>}
           <button onClick={async () => { await logout(); navigate('/') }}><Icon name="logout" size={18} /> Kijelentkezés</button>
         </div>

@@ -15,7 +15,7 @@ const SV_ADMIN_EMAIL_HASH = '2854709133d98283f6025c04edb103d6ceff0dbf4ea1297776a
 const SV_ADMIN_PASSWORD_HASH = '$2y$11$WqTpLutMJ1bFyYojXOvAIOTeLYZRsheXoYkuPgk7ZbJ8BKirB./ku';
 const SV_SESSION_COOKIE = 'sv_session';
 const SV_SESSION_DAYS = 30;
-const SV_SCHEMA_VERSION = 4;
+const SV_SCHEMA_VERSION = 5;
 
 class ApiError extends Exception {
     public $status;
@@ -291,6 +291,22 @@ function migrate(PDO $pdo): void {
                 ALTER TABLE blackjack_seats ADD COLUMN bet INTEGER NOT NULL DEFAULT 0;
             ");
         }
+        if ($version < 5) {
+            $pdo->exec("
+                ALTER TABLE blackjack_tables ADD COLUMN bet_deadline INTEGER NOT NULL DEFAULT 0;
+                UPDATE blackjack_seats SET bet = 0;
+                ALTER TABLE arcade_runs ADD COLUMN mode TEXT NOT NULL DEFAULT '';
+                CREATE TABLE shop_items (
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    item TEXT NOT NULL,
+                    payer_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    paid INTEGER NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY (user_id, item)
+                );
+                CREATE INDEX shop_items_payer ON shop_items(payer_id, user_id);
+            ");
+        }
         $pdo->exec('PRAGMA user_version = ' . SV_SCHEMA_VERSION);
         $pdo->exec('COMMIT');
     } catch (Exception $e) {
@@ -548,6 +564,15 @@ function achievement_list(): array {
         'generous' => ['🎁', 'Nagyvonalú', 'Dime-ot küldtél egy másik játékosnak.', 0],
         'arcade' => ['🕹️', 'Játékgép-mester', 'Mindhárom arcade játékkal nyertél Dime-ot.', 300],
         'portrait' => ['📸', 'Arcél', 'Profilképet állítottál be.', 0],
+        'volley_first_chapter' => ['🏐', 'Első szerva', 'Fejezd be a Beach Volley első sztorifejezetét.', 100],
+        'volley_all_chapters' => ['🏆', 'A part bajnoka', 'Fejezd be mind az öt Beach Volley-sztorifejezetet.', 1600],
+        'volley_first_win' => ['🥇', 'Első online győzelem', 'Nyerj egy elszámolt Beach Volley-meccset.', 150],
+        'volley_ten_wins' => ['🏅', 'Tíz győzelem', 'Nyerj tíz elszámolt Beach Volley-meccset.', 1250],
+        'shop_first' => ['🎟️', 'Belépő a klubba', 'Oldj fel egy játékmódot magadnak a boltban.', 60],
+        'shop_three' => ['🧭', 'Játékfelfedező', 'Legyen három feloldott játékmódod.', 220],
+        'shop_all' => ['🗝️', 'Teljes a gyűjtemény', 'Oldd fel a bolt összes játékmódját.', 900],
+        'shop_gift' => ['🎁', 'Játékra hívlak', 'Ajándékozz egy játékmódot valakinek a Dime-boltból.', 100],
+        'arcade_variants' => ['🕹️', 'A klub kihívója', 'Szerezz pontot három különböző feloldott arcade-módban.', 350],
     ];
 }
 
