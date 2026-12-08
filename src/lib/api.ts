@@ -55,23 +55,32 @@ export function asset(path: string) {
   return path ? base + path : ''
 }
 
-export async function api<T = Record<string, unknown>>(action: string, body: object = {}): Promise<T> {
-  let res: Response
+export async function api<T = Record<string, unknown>>(action: string, body: object = {}, timeoutMs = 0): Promise<T> {
+  const controller = timeoutMs ? new AbortController() : undefined
+  const timer = controller && window.setTimeout(() => controller.abort(), timeoutMs)
   try {
-    res = await fetch(`${base}api/index.php?a=${action}`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-SV': '1' },
-      body: JSON.stringify(body),
-    })
-  } catch {
-    throw new ApiError('Nincs kapcsolat a szerverrel.', 0)
+    let res: Response
+    try {
+      res = await fetch(`${base}api/index.php?a=${action}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: controller?.signal,
+        headers: { 'Content-Type': 'application/json', 'X-SV': '1' },
+        body: JSON.stringify(body),
+      })
+    } catch {
+      throw new ApiError('Nincs kapcsolat a szerverrel.', 0)
+    }
+    let data: unknown = null
+    try { data = await res.json() } catch {
+      if (controller?.signal.aborted) throw new ApiError('Nincs kapcsolat a szerverrel.', 0)
+    }
+    if (!res.ok) {
+      const message = (data as { error?: string } | null)?.error || `Szerverhiba (${res.status}).`
+      throw new ApiError(message, res.status)
+    }
+    return data as T
+  } finally {
+    window.clearTimeout(timer)
   }
-  let data: unknown = null
-  try { data = await res.json() } catch { /* not JSON */ }
-  if (!res.ok) {
-    const message = (data as { error?: string } | null)?.error || `Szerverhiba (${res.status}).`
-    throw new ApiError(message, res.status)
-  }
-  return data as T
 }

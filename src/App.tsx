@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { Layout } from './components/Layout'
 import { Link, useRoute } from './lib/router'
 import { useSession } from './lib/session-context'
@@ -23,9 +23,28 @@ const Shop = lazy(() => import('./pages/Shop'))
 const Achievements = lazy(() => import('./pages/Achievements'))
 
 function Loading() {
-  return <div className="loading-screen"><div className="spinner" /></div>
+  return <div className="loading-screen" role="status" aria-label="Oldal betöltése"><div className="spinner" /></div>
 }
 
+class PageErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() { return { failed: true } }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <section className="card signin-first" role="alert">
+        <h1>Az oldal nem töltődött be</h1>
+        <p className="muted">Próbáld újratölteni az oldalt.</p>
+        <div className="row">
+          <button type="button" className="button primary" onClick={() => window.location.reload()}>Újratöltés</button>
+          <Link to="/" className="button">Vissza a kezdőlapra</Link>
+        </div>
+      </section>
+    )
+  }
+}
 function SignInFirst({ what }: { what: string }) {
   return (
     <div className="card signin-first">
@@ -90,7 +109,9 @@ export default function App() {
   const { ready } = useSession()
   return (
     <Layout route={route}>
-      {ready ? <Suspense fallback={<Loading />}><Page route={route} /></Suspense> : <Loading />}
+      {ready ? <PageErrorBoundary key={route}>
+        <Suspense fallback={<Loading />}><Page route={route} /></Suspense>
+      </PageErrorBoundary> : <Loading />}
     </Layout>
   )
 }

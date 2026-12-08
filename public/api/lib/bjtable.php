@@ -155,6 +155,7 @@ function bjt_view(array $row, ?array $state, array $members, int $user): array {
     return [
         'id' => (int)$row['id'], 'name' => $row['name'], 'capacity' => BJT_CAPACITY, 'members' => $members,
         'joined' => $joined, 'betDuration' => BJT_BET_TIME,
+        'betWindow' => $playing ? 0 : (int)$row['bet_deadline'],
         'betRemaining' => $playing ? 0 : max(0, (int)$row['bet_deadline'] - bjt_time()),
         'phase' => $state['phase'] ?? 'lobby',
         'dealer' => !$state ? [] : ($playing ? [$state['dealer'][0], null] : $state['dealer']),
@@ -259,14 +260,18 @@ function api_bjtable_bet(): array {
     $id = (int)require_user()['id'];
     $table = int_in('table', 1, PHP_INT_MAX);
     $bet = int_in('bet', 0, BJ_MAX_BET);
-    $round = str_in('round', 24, false);
+    // Older, already-open clients omit the round. They may still bet in the current window.
+    $round = array_key_exists('round', body()) ? str_in('round', 24, false) : null;
+    $window = array_key_exists('betWindow', body()) ? int_in('betWindow', 0, PHP_INT_MAX) : 0;
     if ($bet % 2 !== 0) fail('A tét páros egész szám legyen.');
-    $result = tx(function () use ($id, $table, $bet, $round) {
+    $result = tx(function () use ($id, $table, $bet, $round, $window) {
         list($row, $state) = bjt_load($table);
         $members = bjt_members($table);
-        $expired = $row['bet_deadline'] && (int)$row['bet_deadline'] <= bjt_time();
+        $deadline = (int)$row['bet_deadline'];
         bjt_sync($row, $state, $members);
-        if ($expired || bjt_playing($state) || ($state['round'] ?? '') !== $round) return null;
+        if (($deadline && $deadline <= bjt_time()) || bjt_playing($state)
+            || ($round !== null && ($state['round'] ?? '') !== $round)
+            || ($window && (int)$row['bet_deadline'] !== $window)) return null;
         if ($bet > (int)reload_user($id)['coins']) fail('Nincs elég Dime az egyenlegeden.', 402);
         $updated = q('UPDATE blackjack_seats SET bet = ?, seen_at = ? WHERE table_id = ? AND user_id = ? AND seen_at >= ?',
             [$bet, now(), $table, $id, now() - BJT_HEARTBEAT]);
@@ -277,7 +282,7 @@ function api_bjtable_bet(): array {
         }
         return bjt_view($row, $state, bjt_members($table), $id);
     });
-    if (!$result) fail('A tétidő lejárt. A következő körre tehetsz tétet.', 409);
+    if (!$result) fail('Az asztal állapota közben megváltozott.', 409);
     return $result;
 }
 

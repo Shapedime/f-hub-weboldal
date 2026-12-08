@@ -26,6 +26,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const lastNotice = useRef(-1)
   const userId = useRef<number | null>(null)
   const syncing = useRef(false)
+  const balanceRevision = useRef(0)
 
   const dismissToast = useCallback((id: number) => setToasts(list => list.filter(t => t.id !== id)), [])
   const toast = useCallback((kind: ToastKind, title: string, body?: string) => {
@@ -49,7 +50,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUserState(next)
   }, [reset])
 
-  const setBalance = useCallback((coins: number) => setUserState(u => (u ? { ...u, coins } : u)), [])
+  const setBalance = useCallback((coins: number) => {
+    balanceRevision.current++
+    setUserState(u => (u && u.coins !== coins ? { ...u, coins } : u))
+  }, [])
 
   const refresh = useCallback(async () => {
     try {
@@ -67,11 +71,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const sync = useCallback(async () => {
     if (userId.current === null || syncing.current) return
     syncing.current = true
+    const revision = balanceRevision.current
     try {
       const first = lastMessage.current < 0
       const data = await api<SyncResult>('sync', { after: lastMessage.current, nAfter: lastNotice.current })
       if (data.user.id !== userId.current) return
-      setUserState(data.user)
+      const keepBalance = revision !== balanceRevision.current
+      setUserState(current => keepBalance && current?.id === data.user.id
+        ? { ...data.user, coins: current.coins } : data.user)
       setOnline(data.online)
       setUnread(data.unread)
       setConfig(c => (c ? { ...c, announcement: data.announcement } : c))
