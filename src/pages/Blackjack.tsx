@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { BlackjackDecisionBar, BlackjackPayout, type BlackjackAction as Action } from '../components/BlackjackRound'
 import { DimeIcon } from '../components/Dime'
 import { Icon } from '../components/Icons'
 import { PlayingCard as Card } from '../components/PlayingCard'
@@ -8,7 +9,6 @@ import { Link } from '../lib/router'
 import { useSession } from '../lib/session-context'
 import '../styles/casino.css'
 
-type Action = 'hit' | 'stand' | 'double' | 'split' | 'surrender' | 'insure' | 'decline'
 interface Hand { cards: number[]; bet: number; total: number; soft: boolean; doubled: boolean; done: boolean; result: string | null; returned: number; fromSplit: boolean }
 interface Game {
   phase: 'insurance' | 'player' | 'done'
@@ -33,7 +33,6 @@ const CHIPS = [2, 20, 100, 500, 2500]
 const MIN_BET = 2
 const MAX_BET = 10000
 const RESULT: Record<string, string> = { win: 'Nyert', lose: 'Vesztett', push: 'Döntetlen', bust: 'Besokallt', blackjack: 'BLACKJACK!', surrender: 'Feladva' }
-const ACTION_LABEL: Record<Action, string> = { hit: 'Lapot kérek', stand: 'Megállok', double: 'Duplázás', split: 'Splitelés', surrender: 'Feladás', insure: 'Biztosítás', decline: 'Nem kérek' }
 
 const value = (c: number) => { const r = c % 13; return r === 0 ? 11 : r >= 9 ? 10 : r + 1 }
 
@@ -78,6 +77,7 @@ export default function Blackjack() {
   const [shoe, setShoe] = useState({ left: 312, size: 312 })
   const [session, setSession] = useState({ hands: 0, net: 0 })
   const sending = useRef(false)
+  const dealButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let active = true
@@ -107,7 +107,7 @@ export default function Blackjack() {
     setBalance(r.balance)
     setGame(g)
     if (animate && g?.phase === 'done') {
-      setShown(1)
+      setShown(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 99 : 1)
       const net = g.returned - g.wagered
       setSession(s => ({ hands: s.hands + 1, net: s.net + net }))
     } else {
@@ -158,9 +158,13 @@ export default function Blackjack() {
   const maxBet = Math.floor(Math.min(MAX_BET, coins) / 2) * 2
   const wager = Math.min(bet, maxBet)
   const choosingBet = loaded && !busy && !revealing
+  const moves = game?.options.map(action => {
+    const cost = action === 'double' || action === 'split' ? active?.bet ?? 0 : action === 'insure' ? Math.floor(game.bet / 2) : 0
+    return { action, cost, disabled: cost > coins }
+  }) ?? []
 
   return (
-    <div className="blackjack">
+    <div className={'blackjack' + (playing ? ' bj-dock-clearance' : '')}>
       <header className="page-head compact">
         <div>
           <Link to="/kaszino/blackjack" className="back-link">← Blackjack-asztalok</Link>
@@ -173,6 +177,41 @@ export default function Blackjack() {
         </div>
       </header>
 
+      {finished && game && <BlackjackPayout key={game.turn} wagered={game.wagered} returned={game.returned} balance={coins}
+        onNext={wager < MIN_BET ? undefined : () => {
+          dealButton.current?.focus({ preventScroll: true })
+          dealButton.current?.scrollIntoView({ block: 'center' })
+        }} />}
+      {!playing && <section className="bj-controls" aria-label="Egyéni tét">
+        {!loaded ? (
+          loadError ? <div className="row" role="alert">
+            <span>{loadError}</span>
+            <button type="button" className="button" onClick={() => { setLoadError(''); setAttempt(n => n + 1) }}>Újrapróbálom</button>
+          </div> : <p className="row muted" role="status"><span className="spinner" /> Asztal betöltése…</p>
+        ) : (
+          <>
+            {revealing && <p className="muted" role="status">Az osztó felfedi a lapjait…</p>}
+            <div className="bet-row">
+              <div className="chips">
+                {CHIPS.map(c => (
+                  <button key={c} className={'chip-btn v' + c} onClick={() => setBet(wager + c)}
+                    disabled={!choosingBet || wager + c > maxBet} aria-label={`+${dime(c)} Dime a téthez`}>
+                    {c >= 1000 ? c / 1000 + 'K' : c}
+                  </button>
+                ))}
+              </div>
+              <div className="rack-info"><small>{game ? 'Következő tét' : 'Tét'}</small><b><DimeIcon /> {dime(wager)}</b></div>
+              <button className="button small" onClick={() => setBet(MIN_BET)} disabled={!choosingBet || wager <= MIN_BET}>Minimum</button>
+              <button className="button small" onClick={() => setBet(Math.min(maxBet, wager * 2))} disabled={!choosingBet || wager >= maxBet}>×2</button>
+              <button ref={dealButton} className="button primary large" onClick={() => { setBet(wager); send('deal', { bet: wager }) }}
+                disabled={!choosingBet || wager < MIN_BET}>{game ? 'Új leosztás' : 'Osztás'}</button>
+            </div>
+            {!revealing && (maxBet < MIN_BET
+              ? <p className="muted">Egy új leosztáshoz legalább 2 ◆ kell. <Link to="/" className="back-link">Napi bónusz és Dime-szerzés</Link></p>
+              : wager < bet && <p className="muted">A következő tétet az egyenlegedhez igazítottuk.</p>)}
+          </>
+        )}
+      </section>}
       <div className="bj-table">
         <div className="shoe" title="A cipőben lévő lapok">
           <span style={{ height: `${(100 * shoe.left) / shoe.size}%` }} />
@@ -209,62 +248,14 @@ export default function Blackjack() {
         </section>
       </div>
 
-      <div className="bj-controls">
-        {!loaded ? (
-          loadError ? <div className="row" role="alert">
-            <span>{loadError}</span>
-            <button type="button" className="button" onClick={() => { setLoadError(''); setAttempt(n => n + 1) }}>Újrapróbálom</button>
-          </div> : <p className="row muted" role="status"><span className="spinner" /> Asztal betöltése…</p>
-        ) : playing ? (
-          <>
-            {game!.phase === 'player' && <p className="prompt" aria-live="polite">
-              A(z) {game!.active + 1}. kéz van soron. A művelet erre a kézre érvényes.
-            </p>}
-            {game!.phase === 'insurance' && <p className="prompt">Az osztó ászt mutat. Kérsz biztosítást a téted feléért ({dime(Math.floor(game!.bet / 2))} ◆)? Ha az osztónak blackjackje van, 2:1-et fizet.</p>}
-            <div className="actions">
-              {game!.options.map(a => {
-                const cost = a === 'double' || a === 'split' ? active?.bet ?? 0 : a === 'insure' ? Math.floor(game!.bet / 2) : 0
-                return (
-                  <button key={a} className={'button large action-' + a + (advice === a ? ' advised' : '')}
-                    onClick={() => send('act', { action: a, turn: game!.turn ?? '' })} disabled={busy || cost > coins}>
-                    {ACTION_LABEL[a]}{cost > 0 && <small> −{dime(cost)}</small>}
-                  </button>
-                )
-              })}
-            </div>
-          </>
-        ) : (
-          <>
-            {revealing && <p className="muted" role="status">Az osztó felfedi a lapjait…</p>}
-            {finished && game && (
-              <p className={'round-summary ' + (game.returned - game.wagered > 0 ? 'up' : game.returned === game.wagered ? 'even' : 'down')}>
-                Kör eredménye: <b>{signed(game.returned - game.wagered)} ◆</b>
-              </p>
-            )}
-            <div className="bet-row">
-              <div className="chips">
-                {CHIPS.map(c => (
-                  <button key={c} className={'chip-btn v' + c} onClick={() => setBet(wager + c)}
-                    disabled={!choosingBet || wager + c > maxBet} aria-label={`+${dime(c)} Dime a téthez`}>
-                    {c >= 1000 ? c / 1000 + 'K' : c}
-                  </button>
-                ))}
-              </div>
-              <div className="rack-info"><small>{game ? 'Következő tét' : 'Tét'}</small><b><DimeIcon /> {dime(wager)}</b></div>
-              <button className="button small" onClick={() => setBet(MIN_BET)} disabled={!choosingBet || wager <= MIN_BET}>Minimum</button>
-              <button className="button small" onClick={() => setBet(Math.min(maxBet, wager * 2))} disabled={!choosingBet || wager >= maxBet}>×2</button>
-              <button className="button primary large" onClick={() => { setBet(wager); send('deal', { bet: wager }) }}
-                disabled={!choosingBet || wager < MIN_BET}>{game ? 'Új leosztás' : 'Osztás'}</button>
-            </div>
-            {!revealing && (maxBet < MIN_BET
-              ? <p className="muted">Egy új leosztáshoz legalább 2 ◆ kell. <Link to="/" className="back-link">Napi bónusz és Dime-szerzés</Link></p>
-              : wager < bet && <p className="muted">A következő tétet az egyenlegedhez igazítottuk.</p>)}
-          </>
-        )}
-        <div className="bj-foot">
-          <label className="switch"><input type="checkbox" checked={hint} onChange={toggleHint} /> <span>Alapstratégia-tipp</span></label>
-          {session.hands > 0 && <span className="muted">Ebben a menetben: {session.hands} leosztás, <b className={session.net >= 0 ? 'green' : 'red'}>{signed(session.net)} ◆</b></span>}
-        </div>
+      {playing && game && (
+        <BlackjackDecisionBar title={game.phase === 'insurance' ? 'Biztosítási döntés' : 'Te következel'}
+          detail={game.phase === 'insurance' ? 'Az osztó ászt mutat.' : `${game.active + 1}. kéz · ${active?.total ?? 0} pont`}
+          cards={active?.cards} moves={moves} busy={busy} advice={advice} onMove={action => send('act', { action, turn: game.turn ?? '' })} />
+      )}
+      <div className="bj-foot">
+        <label className="switch"><input type="checkbox" checked={hint} onChange={toggleHint} /> <span>Alapstratégia-tipp</span></label>
+        {session.hands > 0 && <span className="muted">Ebben a menetben: {session.hands} leosztás, <b className={session.net >= 0 ? 'green' : 'red'}>{signed(session.net)} ◆</b></span>}
       </div>
 
       <details className="card payouts">

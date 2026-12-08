@@ -36,6 +36,10 @@ function bjt_playing(?array $state): bool {
     return $state && in_array($state['phase'], ['insurance', 'player'], true);
 }
 
+function bjt_turn_deadline(array $state): int {
+    return $state['deadlineMs'] ?? (int)$state['deadline'] * 1000;
+}
+
 /** Starts player decisions after the dealer's peek and skips natural blackjacks. */
 function bjt_begin_player(array &$state): void {
     $state['phase'] = 'player';
@@ -77,6 +81,7 @@ function bjt_settle(array &$state): void {
     $state['dealer'] = $dealer;
     $state['phase'] = 'done';
     $state['deadline'] = 0;
+    $state['deadlineMs'] = 0;
     $state['turn'] = '';
 }
 
@@ -105,7 +110,8 @@ function bjt_advance(array &$state, array $live): void {
         }
         unset($player, $game);
         if ($needsDecision) {
-            $state['deadline'] = now() + BJT_TURN_TIME;
+            $state['deadlineMs'] = bjt_time() + BJT_TURN_TIME * 1000;
+            $state['deadline'] = (int)ceil($state['deadlineMs'] / 1000);
             $state['turn'] = bin2hex(random_bytes(12));
             return;
         }
@@ -118,7 +124,7 @@ function bjt_tick(array &$state, array $members): bool {
     $live = array_map('intval', array_column($members, 'id'));
     $player =& $state['players'][$state['active']];
     $present = in_array($player['id'], $live, true);
-    if ($present && $state['deadline'] > now()) return false;
+    if ($present && bjt_turn_deadline($state) > bjt_time()) return false;
     if ($present) {
         if ($state['phase'] === 'insurance') $player['answered'] = true;
         else $player['game'] = bj_play_hand($player['game'], $state['shoe'], 'stand');
@@ -133,39 +139,51 @@ function bjt_view(array $row, ?array $state, array $members, int $user): array {
     $playing = bjt_playing($state);
     $active = $playing ? $state['players'][$state['active']] : null;
     $own = $active && $active['id'] === $user;
+    $balance = (int)reload_user($user)['coins'];
+    $dealer = !$state ? [] : ($playing ? [$state['dealer'][0], null] : $state['dealer']);
+    $now = bjt_time();
+    $turnDeadline = $playing ? bjt_turn_deadline($state) : 0;
+    $turnRemaining = max(0, $turnDeadline - $now);
     $players = [];
     foreach ($state['players'] ?? [] as $player) {
         $hands = [];
         foreach ($player['game']['hands'] as $hand) {
             $hands[] = ['cards' => $hand['cards'], 'total' => bj_value($hand['cards'])[0], 'bet' => $hand['bet'],
-                'done' => $hand['done'], 'result' => $hand['result']];
+                'done' => $hand['done'], 'result' => $hand['result'], 'returned' => $hand['returned']];
         }
         $players[] = ['id' => $player['id'], 'name' => $player['name'], 'hands' => $hands,
             'insurance' => $player['game']['insurance'], 'insuranceReturned' => $playing ? 0 : $player['game']['insuranceReturned'],
+            'settlement' => $playing ? null : [
+                'wagered' => $player['game']['wagered'],
+                'returned' => $player['game']['returned'],
+            ],
             'net' => $playing ? null : $player['game']['returned'] - $player['game']['wagered']];
     }
     $options = [];
     if ($own) {
-        $coins = (int)reload_user($user)['coins'];
         foreach (bj_options($active['game']) as $action) {
             $cost = bj_cost($active['game'], $action);
-            if ($cost <= $coins) $options[] = ['action' => $action, 'cost' => $cost];
+            if ($cost <= $balance) $options[] = ['action' => $action, 'cost' => $cost];
         }
     }
     return [
         'id' => (int)$row['id'], 'name' => $row['name'], 'capacity' => BJT_CAPACITY, 'members' => $members,
         'joined' => $joined, 'betDuration' => BJT_BET_TIME,
         'betWindow' => $playing ? 0 : (int)$row['bet_deadline'],
-        'betRemaining' => $playing ? 0 : max(0, (int)$row['bet_deadline'] - bjt_time()),
+        'betRemaining' => $playing ? 0 : max(0, (int)$row['bet_deadline'] - $now),
         'phase' => $state['phase'] ?? 'lobby',
-        'dealer' => !$state ? [] : ($playing ? [$state['dealer'][0], null] : $state['dealer']),
+        'dealer' => $dealer,
+        'dealerTotal' => !$state ? null : bj_value($playing ? [$dealer[0]] : $dealer)[0],
         'players' => $players,
         'active' => $active ? ['id' => $active['id'], 'hand' => $active['game']['active']] : null,
         'options' => $options,
         'turn' => $own ? $state['turn'] : '',
         'round' => $state['round'] ?? '',
-        'balance' => (int)reload_user($user)['coins'],
-        'seconds' => $playing ? max(0, $state['deadline'] - now()) : 0,
+        'balance' => $balance,
+        'turnDeadline' => $turnDeadline,
+        'turnRemaining' => $turnRemaining,
+        'turnDuration' => BJT_TURN_TIME * 1000,
+        'seconds' => (int)ceil($turnRemaining / 1000),
     ];
 }
 
@@ -280,7 +298,9 @@ function api_bjtable_bet(): array {
             $row['bet_deadline'] = bjt_time() + BJT_BET_TIME;
             q('UPDATE blackjack_tables SET bet_deadline = ? WHERE id = ?', [$row['bet_deadline'], $table]);
         }
-        return bjt_view($row, $state, bjt_members($table), $id);
+        $members = bjt_members($table);
+        if (!$bet) bjt_sync($row, $state, $members);
+        return bjt_view($row, $state, $members, $id);
     });
     if (!$result) fail('Az asztal állapota közben megváltozott.', 409);
     return $result;
@@ -294,12 +314,16 @@ function api_bjtable_start(): array {
 function bjt_sync(array &$row, ?array &$state, array &$members): void {
     $table = (int)$row['id'];
     if ($state && bjt_tick($state, $members)) bjt_save($table, $state);
-    if (bjt_playing($state) || !$row['bet_deadline'] || (int)$row['bet_deadline'] > bjt_time()) return;
+    if (bjt_playing($state) || !$row['bet_deadline']) return;
+    $hasBets = (bool)array_filter(array_column($members, 'bet'));
+    if ($hasBets && (int)$row['bet_deadline'] > bjt_time()) return;
     $row['bet_deadline'] = 0;
     q('UPDATE blackjack_tables SET bet_deadline = 0 WHERE id = ?', [$table]);
-    $state = bjt_deal_table($table, $state, $members);
-    bjt_save($table, $state);
-    $members = bjt_members($table);
+    if ($hasBets) {
+        $state = bjt_deal_table($table, $state, $members);
+        bjt_save($table, $state);
+        $members = bjt_members($table);
+    }
 }
 
 function bjt_deal_table(int $table, ?array $state, array $members): ?array {
@@ -346,7 +370,7 @@ function api_bjtable_act(): array {
     return tx(function () use ($id, $table, $action, $turn) {
         list($row, $state) = bjt_load($table);
         $members = bjt_members($table);
-        if (!bjt_playing($state) || $state['deadline'] <= now() || !hash_equals($state['turn'], $turn)) {
+        if (!bjt_playing($state) || bjt_turn_deadline($state) <= bjt_time() || !hash_equals($state['turn'], $turn)) {
             fail('Ez a kör már továbbment.', 409);
         }
         $live = array_map('intval', array_column($members, 'id'));

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { BlackjackClock, BlackjackDecisionBar, BlackjackPayout, type BlackjackAction } from '../components/BlackjackRound'
 import { Icon } from '../components/Icons'
 import { PlayingCard } from '../components/PlayingCard'
 import { api, ApiError } from '../lib/api'
@@ -11,45 +12,57 @@ import '../styles/blackjack-tables.css'
 interface Seat { id: number; name: string; bet: number }
 interface Summary { id: number; name: string; capacity: number; members: Seat[]; joined: boolean }
 interface LobbyTable extends Summary { playing: boolean; betRemaining: number }
-interface Hand { cards: number[]; total: number; bet: number; done: boolean; result: string | null }
-interface Player { id: number; name: string; hands: Hand[]; insurance: number; insuranceReturned: number; net: number | null }
-type Move = 'hit' | 'stand' | 'split' | 'double' | 'surrender' | 'insure' | 'decline'
+interface Hand { cards: number[]; total: number; bet: number; done: boolean; result: string | null; returned: number }
+interface Player {
+  id: number
+  name: string
+  hands: Hand[]
+  insurance: number
+  insuranceReturned: number
+  net: number | null
+  settlement: { wagered: number; returned: number } | null
+}
 interface Table extends Summary {
   phase: 'lobby' | 'insurance' | 'player' | 'done'
   betRemaining: number
   betDuration: number
   betWindow: number
   dealer: (number | null)[]
+  dealerTotal: number | null
   players: Player[]
   active: { id: number; hand: number } | null
-  options: { action: Move; cost: number }[]
+  options: { action: BlackjackAction; cost: number }[]
   turn: string
   seconds: number
+  turnDeadline: number
+  turnRemaining: number
+  turnDuration: number
   round: string
   balance: number
 }
 interface Snapshot { table: Table; betEnds: number; turnEnds: number }
 
 const PATH = '/kaszino/blackjack'
-const LABEL: Record<Move, string> = { hit: 'Lapot kérek', stand: 'Megállok', split: 'Splitelés', double: 'Duplázás',
-  surrender: 'Feladás', insure: 'Kérek biztosítást', decline: 'Nem kérek biztosítást' }
 const RESULTS: Record<string, string> = { blackjack: 'Blackjack', win: 'Nyert', push: 'Döntetlen', lose: 'Vesztett',
   bust: 'Besokallt', surrender: 'Feladva' }
 const CHIPS = [2, 20, 50, 100, 250]
+const ROUND_STEPS = ['Tétidő', 'Leosztás', 'Kifizetés']
 
 const TABLE_STATUS = {
   connecting: { tone: 'closed', icon: 'refresh', title: 'Kapcsolódás az asztalhoz',
     text: 'A következő kapcsolódáskor az asztal magától frissül.' },
-  dealing: { tone: 'closed', icon: 'lock', title: 'Tét lezárva · Osztás következik',
+  dealing: { tone: 'playing', icon: 'lock', title: 'A tétidő véget ért',
     text: 'Az osztó a rögzített tétekhez oszt lapot.' },
   full: { tone: 'closed', icon: 'lock', title: 'Az asztal megtelt',
     text: 'Várhatsz itt egy szabad helyre, vagy választhatsz másik asztalt.' },
   open: { tone: 'open', icon: 'coins', title: 'Most tehetsz tétet',
     text: 'Az első rögzített tét indítja a 10 másodperces visszaszámlálást.' },
-  countdown: { tone: 'countdown', icon: 'bolt', title: 'Fut a tétidő',
+  countdown: { tone: 'countdown', icon: 'bolt', title: 'Elindult a tétidő',
     text: 'A visszaszámlálás végéig rögzítheted vagy módosíthatod a téted.' },
   playing: { tone: 'playing', icon: 'play', title: 'Leosztás folyamatban',
     text: 'A következő körre az elszámolás után lehet tétet tenni.' },
+  done: { tone: 'settled', icon: 'check', title: 'Véget ért a kör',
+    text: 'A tétek elszámolása kész. Már megteheted a következő téted.' },
 }
 
 export default function BlackjackTables({ table }: { table?: number }) {
@@ -57,6 +70,7 @@ export default function BlackjackTables({ table }: { table?: number }) {
 }
 
 function Lobby() {
+  const { toast } = useSession()
   const [tables, setTables] = useState<LobbyTable[]>([])
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -85,7 +99,7 @@ function Lobby() {
     try {
       const { id } = await api<{ id: number }>('bjtable.' + action, body)
       navigate(PATH + '/' + id)
-    } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+    } catch (e) { toast('error', (e as Error).message) } finally { setBusy(false) }
   }
   function create(event: FormEvent) { event.preventDefault(); enter('create', { name }) }
 
@@ -133,100 +147,142 @@ function SharedTable({ id }: { id: number }) {
   const [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState(false)
   const [bet, setBet] = useState('20')
-  const [tick, setTick] = useState(0)
+  const [expiredWindow, setExpiredWindow] = useState(0)
   const changing = useRef(false)
   const revision = useRef(0)
+  const mounted = useRef(false)
+  const betForm = useRef<HTMLFormElement>(null)
   const table = snapshot?.table
 
   const apply = useCallback((next: Table) => {
     const now = performance.now()
     setSnapshot(previous => {
       const betEnds = now + next.betRemaining
+      const turnEnds = now + (next.turnRemaining ?? next.seconds * 1000)
       return {
         table: next,
         betEnds: next.betWindow && previous?.table.betWindow === next.betWindow
           ? Math.min(previous.betEnds, betEnds) : betEnds,
-        turnEnds: now + next.seconds * 1000,
+        turnEnds: next.turnDeadline && previous?.table.turnDeadline === next.turnDeadline
+          ? Math.min(previous.turnEnds, turnEnds) : turnEnds,
       }
     })
-    setTick(now)
     setLoadError('')
     setBalance(next.balance)
   }, [setBalance])
 
   useEffect(() => {
+    mounted.current = true
     let active = true
     let pending = false
+    let timer: ReturnType<typeof setTimeout>
+    const schedule = (wait: number) => {
+      if (active) timer = setTimeout(poll, document.hidden ? 7000 : wait)
+    }
     const poll = async () => {
-      if (pending || changing.current) return
+      clearTimeout(timer)
+      if (pending) return
+      if (changing.current) { schedule(220); return }
       const expected = revision.current
+      let delay = 1400
       pending = true
       try {
         const next = await api<Table>('bjtable.state', { table: id }, 6000)
         if (active && expected === revision.current) apply(next)
+        if (next.betWindow) delay = Math.min(750, Math.max(100, next.betRemaining + 35))
+        else if (next.active) delay = Math.min(850, Math.max(100, (next.turnRemaining ?? next.seconds * 1000) + 35))
       } catch (e) {
         if (active && expected === revision.current) setLoadError((e as Error).message)
-      } finally { pending = false }
+        delay = 2300
+      } finally { pending = false; schedule(delay) }
     }
+    const wake = () => { if (!document.hidden) poll() }
     poll()
-    const timer = setInterval(poll, 1000)
-    window.addEventListener('focus', poll)
-    return () => { active = false; clearInterval(timer); window.removeEventListener('focus', poll) }
+    window.addEventListener('focus', wake)
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      mounted.current = false
+      active = false
+      clearTimeout(timer)
+      window.removeEventListener('focus', wake)
+      document.removeEventListener('visibilitychange', wake)
+    }
   }, [id, apply])
 
-  const timing = Boolean(table?.betWindow || table?.active)
+  const windowId = table?.betWindow ?? 0
+  const betEnds = snapshot?.betEnds ?? 0
   useEffect(() => {
-    if (!timing) return
-    const timer = setInterval(() => setTick(performance.now()), 80)
-    return () => clearInterval(timer)
-  }, [timing])
+    if (!windowId) return
+    const timer = setTimeout(() => setExpiredWindow(windowId), Math.max(0, betEnds - performance.now()))
+    return () => clearTimeout(timer)
+  }, [windowId, betEnds])
 
   async function refresh() {
     try {
-      apply(await api<Table>('bjtable.state', { table: id }, 6000))
+      const next = await api<Table>('bjtable.state', { table: id }, 6000)
+      if (mounted.current) apply(next)
     } catch (e) {
-      setLoadError((e as Error).message)
+      if (mounted.current) setLoadError((e as Error).message)
     }
   }
 
   async function send(action: 'act' | 'join' | 'leave' | 'bet', body: object = {}) {
     if (changing.current || !table || loadError) return
     if ((action === 'bet' || action === 'join') && table.betWindow && snapshot.betEnds <= performance.now()) return
+    if (action === 'act' && snapshot.turnEnds <= performance.now()) return
     changing.current = true
     revision.current++
     setBusy(true)
     try {
       const result = await api<Table>('bjtable.' + action, { table: id, ...body }, 8000)
+      if (!mounted.current) return
       if (action === 'leave') navigate(PATH)
       else if (action === 'join') await refresh()
       else apply(result)
     } catch (e) {
-      if (e instanceof ApiError && [0, 402, 409].includes(e.status)) {
+      if (!mounted.current) return
+      if (e instanceof ApiError && [0, 402, 403, 409].includes(e.status)) {
         await refresh()
+        if (!mounted.current) return
         if (e.status === 409 && action === 'bet') {
           toast('info', 'A téted nem változott', 'Az asztal állapota közben frissült.')
           return
         }
       }
       toast('error', (e as Error).message)
-    } finally { changing.current = false; setBusy(false) }
+    } finally {
+      changing.current = false
+      if (mounted.current) setBusy(false)
+    }
   }
 
   const active = table?.active && table.players.find(player => player.id === table.active?.id)
-  const ownTurn = active && active.id === user?.id
+  const ownTurn = Boolean(active && active.id === user?.id)
   const playing = table?.phase === 'player' || table?.phase === 'insurance'
+  const settled = table?.phase === 'done'
   const ownBet = table?.members.find(seat => seat.id === user?.id)?.bet ?? 0
-  const remaining = table?.betWindow && snapshot ? Math.max(0, snapshot.betEnds - tick) : 0
-  const closed = Boolean(table?.betWindow && !remaining)
+  const closed = Boolean(windowId && (windowId === expiredWindow || !table?.betRemaining))
+  const countdown = windowId > 0 && !closed
   const full = Boolean(table && table.members.length >= table.capacity)
   const canJoin = table && !table.joined && !full && !playing && !closed
   const canBet = table?.joined && !playing && !closed
-  const turnSeconds = table?.active && snapshot ? Math.ceil(Math.max(0, snapshot.turnEnds - tick) / 1000) : 0
   const maxBet = Math.floor(Math.min(10000, table?.balance ?? 0) / 2) * 2
   const stake = Number(bet)
-  const players = table?.players.filter(player => playing || table.members.some(seat => seat.id === player.id)) ?? []
-  const waiting = table?.members.filter(seat => !players.some(player => player.id === seat.id)) ?? []
+  const handsByPlayer = new Map(table?.players.map(player => [player.id, player]))
+  const seats = table?.members.map(member => ({ member, player: handsByPlayer.get(member.id) })) ?? []
+  if (playing && table) {
+    for (const player of table.players) {
+      if (!seats.some(({ member }) => member.id === player.id)) {
+        seats.push({ member: { id: player.id, name: player.name, bet: 0 }, player })
+      }
+    }
+  }
   const windowBody = { round: table?.round ?? '', betWindow: table?.betWindow ?? 0 }
+  const ownSettlement = settled && user ? handsByPlayer.get(user.id)?.settlement : null
+  const activeHand = active && table?.active ? active.hands[table.active.hand] : null
+  const activeDetail = table?.phase === 'insurance' ? 'Biztosítási döntés' : activeHand
+    ? `${(table?.active?.hand ?? 0) + 1}. kéz · ${activeHand.total} pont` : undefined
+  const roundStep = playing || closed ? 1 : settled && !countdown ? 2 : 0
 
   let status = TABLE_STATUS.open
   if (loadError) status = TABLE_STATUS.connecting
@@ -237,46 +293,59 @@ function SharedTable({ id }: { id: number }) {
       : ((table.active?.hand ?? 0) + 1) + '. kéz van soron.',
   }
   else if (playing) status = {
-    ...TABLE_STATUS.playing, text: active ? active.name + ' van soron. ' + TABLE_STATUS.playing.text : TABLE_STATUS.playing.text,
+    ...TABLE_STATUS.playing, title: active ? active.name + ' következik' : TABLE_STATUS.playing.title,
+  }
+  else if (countdown) status = table?.joined ? TABLE_STATUS.countdown : {
+    ...TABLE_STATUS.countdown, text: full ? 'Minden hely foglalt. Nézőként követheted a leosztást.'
+      : 'Még leülhetsz és tehetsz tétet a visszaszámlálás végéig.',
+  }
+  else if (settled) status = table?.joined ? TABLE_STATUS.done : {
+    ...TABLE_STATUS.done, text: full ? 'A tétek elszámolása kész. Minden hely foglalt.'
+      : 'A tétek elszámolása kész. Most leülhetsz a következő körhöz.',
   }
   else if (full && !table?.joined) status = TABLE_STATUS.full
-  else if (remaining > 0) status = table?.joined ? TABLE_STATUS.countdown : {
-    ...TABLE_STATUS.countdown, text: 'Még leülhetsz és tehetsz tétet a visszaszámlálás végéig.',
-  }
   else if (!table?.joined) status = { ...TABLE_STATUS.open, title: 'Most leülhetsz' }
 
   return (
-    <div className="bjt">
-      <header className="page-head compact">
+    <div className={'bjt' + (playing ? ' bj-dock-clearance' : '')}>
+      <header className="page-head compact bjt-table-head">
         <div>{!table?.joined && <Link to={PATH} className="back-link">← Asztalok</Link>}
           <h1>{table?.name ?? 'Blackjack-asztal'}</h1>
-          <p>Öt hely és egy közös osztó</p></div>
+          {table && <p>{table.members.length}/{table.capacity} hely foglalt</p>}</div>
         {table?.joined && <button className="button" onClick={() => send('leave')} disabled={busy || Boolean(loadError)}>Felállok</button>}
       </header>
       {loadError && <p className="error-text" role="status">{loadError} Az asztal újracsatlakozik.</p>}
       {table ? (
         <>
           <section className={'bjt-phase ' + status.tone}>
+            <ol className="bjt-round-steps" aria-label="A kör állapota">
+              {ROUND_STEPS.map((label, index) => (
+                <li key={label} aria-current={roundStep === index ? 'step' : undefined}>
+                  {index < roundStep ? <Icon name="check" size={15} /> : <span aria-hidden="true">{index + 1}</span>}{label}
+                </li>
+              ))}
+            </ol>
             <div className="bjt-phase-symbol">
               <Icon name={status.icon} size={25} />
             </div>
-            <div className="bjt-phase-copy" role="status">
+            <div className="bjt-phase-copy" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
               <h2>{status.title}</h2>
               <p>{status.text}</p>
             </div>
-            {!loadError && (remaining > 0 || playing) && (
-              <strong className="bjt-count" aria-label={(playing ? 'Döntési idő ' + turnSeconds : 'Tétidő ' + Math.ceil(remaining / 1000)) + ' másodperc'}>
-                {playing ? turnSeconds : Math.ceil(remaining / 1000)} <small>mp</small>
-              </strong>
-            )}
-            {!loadError && remaining > 0 && <progress aria-label="Hátralévő tétidő" max={table.betDuration} value={remaining} />}
+            {!loadError && countdown && <BlackjackClock clock={{ ends: betEnds, duration: table.betDuration }} label="Hátralévő tétidő" />}
             {!loadError && ownBet > 0 && !playing && (
               <p className="bjt-receipt" role="status"><Icon name="check" size={18} /> Téted rögzítve <strong>{dime(ownBet)} ◆</strong></p>
             )}
             {canJoin && <button className="button primary bjt-join" disabled={busy || Boolean(loadError)} onClick={() => send('join')}>Leülök</button>}
           </section>
+          {ownSettlement && (
+            <BlackjackPayout key={table.round} {...ownSettlement} balance={table.balance} onNext={canBet && !loadError ? () => {
+              betForm.current?.focus({ preventScroll: true })
+              betForm.current?.scrollIntoView({ block: 'center' })
+            } : undefined} />
+          )}
           {canBet && (
-            <form className="card bjt-bet" onSubmit={event => {
+            <form className="card bjt-bet" ref={betForm} tabIndex={-1} aria-label="Tét megadása" onSubmit={event => {
               event.preventDefault()
               if (stake >= 2 && stake <= maxBet && stake % 2 === 0) send('bet', { bet: stake, ...windowBody })
             }}>
@@ -299,43 +368,30 @@ function SharedTable({ id }: { id: number }) {
                   : stake >= 2 && stake % 2 !== 0 && <p className="bjt-bet-note">Páros összeget adj meg a tétedhez.</p>}
             </form>
           )}
-          {ownTurn && (
-            <div className="card bjt-controls act-now">
-              {table.options.map(({ action, cost }) => <button key={action} className="button primary" disabled={busy || Boolean(loadError) || !turnSeconds}
-                onClick={() => send('act', { action, turn: table.turn })}>{LABEL[action]}{cost > 0 && ' · ' + dime(cost) + ' ◆'}</button>)}
-            </div>
+          {playing && active && (
+            <BlackjackDecisionBar title={ownTurn ? 'Te következel' : active.name + ' következik'}
+              detail={activeDetail} cards={ownTurn ? activeHand?.cards : undefined} busy={busy || Boolean(loadError)}
+              clock={snapshot ? { ends: snapshot.turnEnds, duration: table.turnDuration ?? 40000 } : undefined}
+              moves={table.options} onMove={action => send('act', { action, turn: table.turn })} />
           )}
           <div className="bj-table bjt-felt" aria-label="Közös blackjack-asztal">
-            <div className="dealer-zone"><div className="zone-label">{table.phase === 'done' ? 'Előző leosztás · osztó' : 'Osztó'}</div>
+            <div className="dealer-zone"><div className="zone-label">
+              {settled ? 'Előző leosztás · osztó' : 'Osztó'} {table.dealerTotal != null && <span className="total">
+                {table.dealerTotal}{playing && ' + ?'}
+              </span>}
+            </div>
               <div className="cards" key={table.round}>{table.dealer.length ?
                 table.dealer.map((card, i) => <PlayingCard key={i + ':' + card} card={card} delay={i * 65} />) :
                 <div className="bjt-deck" aria-hidden="true">♠</div>}</div>
               <div className="bjt-rule">Blackjack 3:2 · Az osztó minden 17-en megáll</div>
             </div>
             <div className="bjt-seats">
-              {players.map(player => (
-                <section key={player.id} className={'bjt-seat' + (active?.id === player.id ? ' current' : '')}>
-                  <h2>{player.name}{player.id === user?.id && ' · Te'}</h2>
-                  {!playing && table.members.some(seat => seat.id === player.id && seat.bet > 0) &&
-                    <p className="gold">Következő tét {dime(table.members.find(seat => seat.id === player.id)?.bet ?? 0)} ◆</p>}
-                  {player.hands.map((hand, n) => (
-                    <div className={'hand' + (active?.id === player.id && table.active?.hand === n ? ' active' : '')} key={n}>
-                      <p className="zone-label">{n + 1}. kéz · {hand.total} pont<br />{dime(hand.bet)} ◆</p>
-                      <div className="cards" key={table.round}>{hand.cards.map((card, i) => <PlayingCard key={i + ':' + card} card={card} delay={i * 75} />)}</div>
-                      {hand.result && <span className={'verdict ' + hand.result}>{RESULTS[hand.result]}</span>}
-                    </div>
-                  ))}
-                  {player.insurance > 0 && <p className="muted">Biztosítás {dime(player.insurance)} ◆
-                    {player.net !== null && ' · Kifizetve ' + dime(player.insuranceReturned) + ' ◆'}</p>}
-                  {player.net !== null && <p className="bjt-net">Eredmény <b>{signed(player.net)} ◆</b></p>}
-                </section>
+              {seats.map(({ member, player }) => (
+                <TableSeat key={member.id} member={member} player={player} round={table.round}
+                  currentHand={table.active?.id === member.id ? table.active.hand : null}
+                  own={member.id === user?.id} playing={playing} />
               ))}
-              {waiting.map(person => (
-                <div className="bjt-seat" key={person.id}><b>{person.name}{person.id === user?.id && ' · Te'}</b>
-                  <p className={person.bet ? 'gold' : 'muted'}>{person.bet ? dime(person.bet) + ' ◆ tét' :
-                    playing || closed ? 'Kimaradt ebből a körből' : 'Tétre vár'}</p></div>
-              ))}
-              {Array.from({ length: Math.max(0, table.capacity - waiting.length - players.length) }, (_, i) =>
+              {Array.from({ length: Math.max(0, table.capacity - seats.length) }, (_, i) =>
                 <div className="bjt-seat open" key={'open' + i}>Szabad hely</div>,
               )}
             </div>
@@ -348,5 +404,36 @@ function SharedTable({ id }: { id: number }) {
         </>
       ) : !loadError && <div className="loading-screen" role="status" aria-label="Asztal betöltése"><div className="spinner" /></div>}
     </div>
+  )
+}
+
+function TableSeat({ member, player, round, currentHand, own, playing }: {
+  member: Seat; player?: Player; round: string; currentHand: number | null; own: boolean; playing: boolean
+}) {
+  const current = currentHand !== null
+  return (
+    <section className={'bjt-seat' + (current ? ' current' : '') + (own ? ' yours' : '')}
+      aria-current={current ? 'true' : undefined}>
+      <h2>{member.name}{own && ' · Te'}</h2>
+      {playing && player && <span className="bjt-seat-status">
+        {current ? 'Soron' : player.hands.every(hand => hand.done) ? 'Kész' : 'Várakozik'}
+      </span>}
+      {member.bet > 0 && <p className="gold">Rögzített tét {dime(member.bet)} ◆</p>}
+      {!player && !member.bet && <p className="muted">{playing ? 'Kimaradt ebből a körből' : 'Tétre vár'}</p>}
+      {player?.hands.map((hand, i) => (
+        <div className={'hand' + (currentHand === i ? ' active' : '')} key={i}>
+          <p className="zone-label">{i + 1}. kéz · {hand.total} pont<br />{dime(hand.bet)} ◆</p>
+          <div className="cards" key={round}>{hand.cards.map((card, n) => (
+            <PlayingCard key={n + ':' + card} card={card} delay={Math.min(n, 2) * 55} />
+          ))}</div>
+          {hand.result && <span className={'verdict ' + hand.result}>
+            {RESULTS[hand.result]}{hand.returned > 0 && ' · ' + dime(hand.returned) + ' ◆'}
+          </span>}
+        </div>
+      ))}
+      {!!player?.insurance && <p className="muted">Biztosítás {dime(player.insurance)} ◆
+        {player.net !== null && ' · Kifizetve ' + dime(player.insuranceReturned) + ' ◆'}</p>}
+      {player?.net != null && <p className="bjt-net">Eredmény <b>{signed(player.net)} ◆</b></p>}
+    </section>
   )
 }

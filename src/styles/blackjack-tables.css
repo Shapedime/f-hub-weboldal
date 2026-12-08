@@ -29,7 +29,6 @@
 .bjt-felt .dealer-zone .pcard { animation-name: bjt-card; }
 @keyframes bjt-card { from { opacity: 0; transform: translateY(-12px) rotate(-5deg); } }
 .bjt-seat .verdict { position: static; transform: none; display: inline-block; margin-top: .3rem; font-size: .72rem; }
-.bjt-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .bjt-bet { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
 .bjt-bet .field { width: 8rem; }
 .bjt-bet-note { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .88rem; }
@@ -45,6 +44,7 @@
 .bjt-phase.countdown, .bjt-lobby-card.countdown { --phase-ink: #ffda92; --phase-line: #ae884c; --phase-bg: #2f2519; --phase-tint: #543c21; }
 .bjt-phase.playing, .bjt-lobby-card.playing { --phase-ink: #b1dbff; --phase-line: #5285ae; --phase-bg: #182b3d; --phase-tint: #254561; }
 .bjt-phase.closed, .bjt-lobby-card.closed { --phase-ink: #ffd2be; --phase-line: #91614f; --phase-bg: #30221f; --phase-tint: #47312d; }
+.bjt-phase.settled { --phase-ink: #c6f5dd; --phase-line: #438d70; --phase-bg: #1d3831; --phase-tint: #305749; }
 .bjt-table-tag { justify-self: start; color: var(--phase-ink); background: var(--phase-bg); border-radius: 7px;
   padding: .23rem .55rem; font-size: .8rem; font-weight: 700; }
 .bjt-phase { display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto;
@@ -54,16 +54,19 @@
   background: var(--phase-tint); color: var(--phase-ink); }
 .bjt-phase h2 { margin: 0; color: var(--phase-ink); font-size: 1.16rem; }
 .bjt-phase-copy p { margin: .2rem 0 0; color: #d3dae2; font-size: .91rem; }
-.bjt-count { color: var(--phase-ink); font-variant-numeric: tabular-nums; font-size: clamp(1.45rem, 3vw, 2.15rem); white-space: nowrap; }
-.bjt-count small { font-size: .74rem; }
-.bjt-phase progress { grid-column: 1 / -1; width: 100%; height: .48rem; border: 0; border-radius: 1rem; overflow: hidden; appearance: none; }
-.bjt-phase progress::-webkit-progress-bar { background: var(--phase-tint); }
-.bjt-phase progress::-webkit-progress-value { background: var(--phase-ink); }
-.bjt-phase progress::-moz-progress-bar { background: var(--phase-ink); }
+.bjt-phase .bj-clock { --clock-ink: var(--phase-ink); }
+.bjt-round-steps {
+  grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem;
+  margin: 0 0 .3rem; padding: 0; list-style: none;
+}
+.bjt-round-steps li { display: flex; justify-content: center; align-items: center; gap: .32rem; padding: .4rem .1rem;
+  color: #b3c2cf; font-size: .83rem; font-weight: 650; border-bottom: 2px solid #ffffff20; }
+.bjt-round-steps li[aria-current="step"] { color: var(--phase-ink); background: var(--phase-tint); border-color: var(--phase-line); border-radius: .45rem .45rem 0 0; }
+.bjt-round-steps li span { font-size: .71rem; }
 .bjt-receipt { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .55rem;
   margin: 0; color: #9af4cd; font-size: .91rem; }
 .bjt-join { grid-column: 3; grid-row: 3; justify-self: end; }
-.bjt-phase.open .bjt-join { grid-row: 1; }
+.bjt-phase:not(.countdown) .bjt-join { grid-row: 2; }
 .bjt-felt.bj-table { border-color: #664126; box-shadow: inset 0 0 0 2px #c59c5e70, inset 0 0 5rem #02251d, var(--shadow);
   background: radial-gradient(ellipse at 50% 24%, #186957, #0b3934 71%); }
 .bjt-felt .dealer-zone { align-content: start; gap: .65rem; position: relative; }
@@ -73,19 +76,39 @@
   font-size: 2rem; box-shadow: 4px 4px 0 #634c34, 8px 8px 0 #30251d; }
 .bjt-seat { background: #0c302bf2; box-shadow: 0 4px 16px #04201c6e; }
 .bjt-seat.current { background: #25504a; box-shadow: inset 0 0 0 1px #f6cc7860, 0 4px 12px #0f241d; }
+.bjt-seat.yours:not(.current) { border-color: #93dfcd7a; }
+.bjt-seat-status { display: inline-block; border-radius: .4rem; background: #071d19; color: #d2e3e3;
+  padding: .13rem .5rem; font-size: .71rem; font-weight: 750; }
+.bjt-seat.current .bjt-seat-status { background: #f6cc78; color: #211a10; }
 .bjt-seat h2 { margin: 0 0 .45rem; }
 .bjt-seat p { margin: .4rem 0 0; }
 .bjt-seat.open { box-shadow: none; background: #12392e88; }
 .bjt-seat .verdict { animation: none; }
 @media (max-width: 600px) {
+  .bjt { gap: .8rem; }
+  .bjt-table-head.page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; }
+  .bjt-table-head h1 { font-size: clamp(1.3rem, 5vw, 1.8rem); overflow-wrap: anywhere; }
+  .bjt-table-head p { font-size: .82rem; margin-top: .2rem; }
   .bjt-phase { gap: .55rem; padding: .75rem; }
   .bjt-phase-symbol { width: 2rem; height: 2rem; }
   .bjt-phase-symbol svg { width: 1.15rem; }
   .bjt-phase h2 { font-size: 1rem; }
   .bjt-phase-copy p { font-size: .84rem; }
-  .bjt-phase.open .bjt-join, .bjt-join { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; }
+  .bjt-phase:not(.countdown) .bjt-join, .bjt-join { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; }
+  .bjt-round-steps li { font-size: .72rem; }
+  .bjt-phase .bj-clock { min-width: 3rem; }
   .bjt-presets { flex-basis: 100%; }
   .bjt-seat { padding: .45rem; }
+  .bjt.bj-dock-clearance .bjt-felt { gap: .75rem; padding-top: .75rem; }
+  .bjt.bj-dock-clearance .dealer-zone { min-height: 0; gap: .35rem; }
+  .bjt.bj-dock-clearance .dealer-zone .cards { min-height: 69px; padding-left: 26px; }
+  .bjt.bj-dock-clearance .dealer-zone .pcard { width: 48px; height: 69px; margin-left: -26px; }
+  .bjt.bj-dock-clearance .dealer-zone .pcard .corner, .bjt.bj-dock-clearance .dealer-zone .pcard .corner b { font-size: .65rem; }
+  .bjt.bj-dock-clearance .dealer-zone .pcard .tl { top: 4px; left: 4px; }
+  .bjt.bj-dock-clearance .dealer-zone .pcard .br { bottom: 4px; right: 4px; }
+  .bjt.bj-dock-clearance .dealer-zone .pcard .pip { font-size: 1.5rem; }
+  .bjt.bj-dock-clearance .dealer-zone .pcard.face .pip { inset: 12px 9px; }
+  .bjt.bj-dock-clearance .dealer-zone .pcard.face .pip i, .bjt.bj-dock-clearance .dealer-zone .pcard.face .pip em { font-size: .85rem; }
+  .bjt.bj-dock-clearance .bjt-rule { display: none; }
   .bjt-deck { margin-left: -38px; }
-  .bjt-controls.act-now { position: sticky; top: 4.5rem; z-index: 12; background: #101927; }
 }

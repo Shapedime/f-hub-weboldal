@@ -64,15 +64,18 @@ export function Layout({ route, children }: { route: string; children: ReactNode
           <footer className="mobile-fineprint fineprint">A Dime virtuális pénz, valódira nem váltható.</footer>
         </main>
       </div>
-      <nav className="tabbar" aria-label="Mobil navigáció">
-        {items.slice(0, 5).map(item => (
-          <Link key={item.to} to={item.to} className={active(route, item.match) ? 'active' : ''}
-            aria-current={active(route, item.match) ? 'page' : undefined}>
-            <Icon name={item.icon} size={22} />
-            <span>{item.label}</span>
-          </Link>
-        ))}
-      </nav>
+      <div className="bottom-rail">
+        <div id="game-controls" />
+        <nav className="tabbar" aria-label="Mobil navigáció">
+          {items.slice(0, 5).map(item => (
+            <Link key={item.to} to={item.to} className={active(route, item.match) ? 'active' : ''}
+              aria-current={active(route, item.match) ? 'page' : undefined}>
+              <Icon name={item.icon} size={22} />
+              <span>{item.label}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
       <Toasts />
     </div>
   )

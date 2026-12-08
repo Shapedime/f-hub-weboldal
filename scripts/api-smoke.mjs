@@ -119,12 +119,20 @@ while (table.phase === 'player' || table.phase === 'insurance') {
   const waiting = isAlice ? bob : alice
   const state = await active('bjtable.state', { table: tableId })
   assert.equal(state.dealer[1], null)
+  assert.ok(state.turnRemaining > 0 && state.turnRemaining <= state.turnDuration)
+  assert.equal(state.seconds, Math.ceil(state.turnRemaining / 1000))
+  assert.ok(state.players.every(player => player.settlement === null), 'No payout until everyone finishes')
   const action = state.phase === 'insurance' ? 'decline' : 'stand'
   await waiting('bjtable.act', { table: tableId, action, turn: state.turn }, { expect: 403 })
   table = await active('bjtable.act', { table: tableId, action, turn: state.turn })
   await active('bjtable.act', { table: tableId, action, turn: state.turn }, { expect: 409 })
 }
 assert.ok(table.dealer.every(card => card !== null))
+for (const player of table.players) {
+  assert.equal(player.settlement.wagered, player.hands.reduce((total, hand) => total + hand.bet, player.insurance))
+  assert.equal(player.settlement.returned, player.hands.reduce((total, hand) => total + hand.returned, player.insuranceReturned))
+  assert.equal(player.net, player.settlement.returned - player.settlement.wagered)
+}
 const tableBalance = (await alice('auth.me')).user.coins
 assert.ok([0, 100].includes(tableBalance - balanceBeforeTable - table.players.find(player => player.id === reg.user.id).net))
 assert.deepEqual((await bob('bjtable.state', { table: tableId })).dealer, table.dealer)
@@ -135,6 +143,9 @@ assert.ok(reopened.betWindow > opened.betWindow, 'A legacy tab can bet after a c
 await bob('bjtable.bet', { table: tableId, bet: 40, round: reopened.round, betWindow: opened.betWindow }, { expect: 409 })
 const modified = await bob('bjtable.bet', { table: tableId, bet: 40, round: reopened.round, betWindow: reopened.betWindow })
 assert.equal(modified.members.find(seat => seat.id === bobUser.id).bet, 40)
+const cancelled = await bob('bjtable.bet', { table: tableId, bet: 0, round: reopened.round, betWindow: reopened.betWindow })
+assert.equal(cancelled.betWindow, 0, 'Removing the last stake reopens the table')
+assert.equal(cancelled.round, table.round, 'Cancelling does not deal or clear the previous result')
 await bob('bjtable.leave', { table: tableId })
 await alice('bjtable.leave', { table: tableId })
 await carol('bjtable.leave', { table: tableId })
