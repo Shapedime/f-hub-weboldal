@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { ChatMessage, Me, Notice, PublicUser } from './api'
+import type { Equipment } from './shop'
 
 export interface Achievement {
   icon: string
@@ -35,8 +36,12 @@ export interface Session {
   unread: number
   online: PublicUser[]
   toasts: Toast[]
+  welcome: boolean
   setUser: (user: Me | null) => void
+  beginSession: (user: Me) => void
+  closeWelcome: () => void
   setBalance: (coins: number) => void
+  setEquipment: (equipment: Equipment) => void
   refresh: () => Promise<void>
   sync: () => Promise<void>
   logout: () => Promise<void>

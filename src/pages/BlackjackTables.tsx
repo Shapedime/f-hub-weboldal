@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { BlackjackClock, BlackjackDecisionBar, BlackjackPayout, type BlackjackAction } from '../components/BlackjackRound'
+import { BlackjackClock, BlackjackDecisionBar, BlackjackPayout, BlackjackStake, type BlackjackAction } from '../components/BlackjackRound'
 import { Icon } from '../components/Icons'
 import { PlayingCard } from '../components/PlayingCard'
 import { api, ApiError } from '../lib/api'
@@ -40,7 +40,7 @@ interface Table extends Summary {
   round: string
   balance: number
 }
-interface Snapshot { table: Table; betEnds: number; turnEnds: number }
+interface Snapshot { table: Table; betEnds: number; turnEnds: number; announceResult: boolean }
 
 const PATH = '/kaszino/blackjack'
 const RESULTS: Record<string, string> = { blackjack: 'Blackjack', win: 'Nyert', push: 'Döntetlen', lose: 'Vesztett',
@@ -161,6 +161,9 @@ function SharedTable({ id }: { id: number }) {
       const turnEnds = now + (next.turnRemaining ?? next.seconds * 1000)
       return {
         table: next,
+        announceResult: next.phase === 'done' && Boolean(previous && (
+          previous.table.phase !== 'done' || previous.table.round !== next.round || previous.announceResult
+        )),
         betEnds: next.betWindow && previous?.table.betWindow === next.betWindow
           ? Math.min(previous.betEnds, betEnds) : betEnds,
         turnEnds: next.turnDeadline && previous?.table.turnDeadline === next.turnDeadline
@@ -338,12 +341,6 @@ function SharedTable({ id }: { id: number }) {
             )}
             {canJoin && <button className="button primary bjt-join" disabled={busy || Boolean(loadError)} onClick={() => send('join')}>Leülök</button>}
           </section>
-          {ownSettlement && (
-            <BlackjackPayout key={table.round} {...ownSettlement} balance={table.balance} onNext={canBet && !loadError ? () => {
-              betForm.current?.focus({ preventScroll: true })
-              betForm.current?.scrollIntoView({ block: 'center' })
-            } : undefined} />
-          )}
           {canBet && (
             <form className="card bjt-bet" ref={betForm} tabIndex={-1} aria-label="Tét megadása" onSubmit={event => {
               event.preventDefault()
@@ -396,6 +393,13 @@ function SharedTable({ id }: { id: number }) {
               )}
             </div>
           </div>
+          {ownSettlement && (
+            <BlackjackPayout key={table.round} {...ownSettlement} balance={table.balance}
+              autoOpen={Boolean(snapshot?.announceResult)} onNext={canBet && !loadError ? () => {
+                betForm.current?.focus({ preventScroll: true })
+                betForm.current?.scrollIntoView({ block: 'center' })
+              } : undefined} />
+          )}
           <details className="card payouts">
             <summary>A közös asztal szabályai</summary>
             <p>Az első tét 10 másodperces visszaszámlálást indít. A lejáratkor az osztó automatikusan oszt azoknak, akiknek van érvényes tétjük és elég Dime-juk. A tétek 2 és 10&nbsp;000 közötti páros összegek.</p>
@@ -418,9 +422,9 @@ function TableSeat({ member, player, round, currentHand, own, playing }: {
       {playing && player && <span className="bjt-seat-status">
         {current ? 'Soron' : player.hands.every(hand => hand.done) ? 'Kész' : 'Várakozik'}
       </span>}
-      {member.bet > 0 && <p className="gold">Rögzített tét {dime(member.bet)} ◆</p>}
+      {member.bet > 0 && <BlackjackStake value={member.bet} />}
       {!player && !member.bet && <p className="muted">{playing ? 'Kimaradt ebből a körből' : 'Tétre vár'}</p>}
-      {player?.hands.map((hand, i) => (
+      {!member.bet && player?.hands.map((hand, i) => (
         <div className={'hand' + (currentHand === i ? ' active' : '')} key={i}>
           <p className="zone-label">{i + 1}. kéz · {hand.total} pont<br />{dime(hand.bet)} ◆</p>
           <div className="cards" key={round}>{hand.cards.map((card, n) => (
@@ -431,9 +435,9 @@ function TableSeat({ member, player, round, currentHand, own, playing }: {
           </span>}
         </div>
       ))}
-      {!!player?.insurance && <p className="muted">Biztosítás {dime(player.insurance)} ◆
+      {!member.bet && !!player?.insurance && <p className="muted">Biztosítás {dime(player.insurance)} ◆
         {player.net !== null && ' · Kifizetve ' + dime(player.insuranceReturned) + ' ◆'}</p>}
-      {player?.net != null && <p className="bjt-net">Eredmény <b>{signed(player.net)} ◆</b></p>}
+      {!member.bet && player?.net != null && <p className="bjt-net">Eredmény <b>{signed(player.net)} ◆</b></p>}
     </section>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BlackjackDecisionBar, BlackjackPayout, type BlackjackAction as Action } from '../components/BlackjackRound'
+import { BlackjackDecisionBar, BlackjackPayout, BlackjackStake, type BlackjackAction as Action } from '../components/BlackjackRound'
 import { DimeIcon } from '../components/Dime'
 import { Icon } from '../components/Icons'
 import { PlayingCard as Card } from '../components/PlayingCard'
@@ -68,6 +68,8 @@ export default function Blackjack() {
   const { user, setBalance, toast } = useSession()
   const [game, setGame] = useState<Game | null>(null)
   const [bet, setBet] = useState(20)
+  const [staging, setStaging] = useState(false)
+  const [announceResult, setAnnounceResult] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -106,6 +108,8 @@ export default function Blackjack() {
     setShoe({ left: r.shoeLeft, size: g?.shoeSize ?? 312 })
     setBalance(r.balance)
     setGame(g)
+    setStaging(false)
+    setAnnounceResult(animate && g?.phase === 'done')
     if (animate && g?.phase === 'done') {
       setShown(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 99 : 1)
       const net = g.returned - g.wagered
@@ -158,6 +162,7 @@ export default function Blackjack() {
   const maxBet = Math.floor(Math.min(MAX_BET, coins) / 2) * 2
   const wager = Math.min(bet, maxBet)
   const choosingBet = loaded && !busy && !revealing
+  const chooseBet = (amount: number) => { setBet(amount); setStaging(true) }
   const moves = game?.options.map(action => {
     const cost = action === 'double' || action === 'split' ? active?.bet ?? 0 : action === 'insure' ? Math.floor(game.bet / 2) : 0
     return { action, cost, disabled: cost > coins }
@@ -177,11 +182,6 @@ export default function Blackjack() {
         </div>
       </header>
 
-      {finished && game && <BlackjackPayout key={game.turn} wagered={game.wagered} returned={game.returned} balance={coins}
-        onNext={wager < MIN_BET ? undefined : () => {
-          dealButton.current?.focus({ preventScroll: true })
-          dealButton.current?.scrollIntoView({ block: 'center' })
-        }} />}
       {!playing && <section className="bj-controls" aria-label="Egyéni tét">
         {!loaded ? (
           loadError ? <div className="row" role="alert">
@@ -194,15 +194,15 @@ export default function Blackjack() {
             <div className="bet-row">
               <div className="chips">
                 {CHIPS.map(c => (
-                  <button key={c} className={'chip-btn v' + c} onClick={() => setBet(wager + c)}
+                  <button key={c} className={'chip-btn v' + c} onClick={() => chooseBet(wager + c)}
                     disabled={!choosingBet || wager + c > maxBet} aria-label={`+${dime(c)} Dime a téthez`}>
                     {c >= 1000 ? c / 1000 + 'K' : c}
                   </button>
                 ))}
               </div>
               <div className="rack-info"><small>{game ? 'Következő tét' : 'Tét'}</small><b><DimeIcon /> {dime(wager)}</b></div>
-              <button className="button small" onClick={() => setBet(MIN_BET)} disabled={!choosingBet || wager <= MIN_BET}>Minimum</button>
-              <button className="button small" onClick={() => setBet(Math.min(maxBet, wager * 2))} disabled={!choosingBet || wager >= maxBet}>×2</button>
+              <button className="button small" onClick={() => chooseBet(MIN_BET)} disabled={!choosingBet || wager <= MIN_BET}>Minimum</button>
+              <button className="button small" onClick={() => chooseBet(Math.min(maxBet, wager * 2))} disabled={!choosingBet || wager >= maxBet}>×2</button>
               <button ref={dealButton} className="button primary large" onClick={() => { setBet(wager); send('deal', { bet: wager }) }}
                 disabled={!choosingBet || wager < MIN_BET}>{game ? 'Új leosztás' : 'Osztás'}</button>
             </div>
@@ -227,7 +227,7 @@ export default function Blackjack() {
         </section>
 
         <section className="player-zone">
-          {game ? (
+          {!playing && staging ? <BlackjackStake value={wager} label="Következő tét" /> : game ? (
             <div className={'hands n' + game.hands.length}>
               {game.hands.map((h, i) => (
                 <div key={i} className={'hand' + (game.phase === 'player' && i === game.active ? ' active' : '') + (finished && h.result ? ' ' + h.result : '')}>
@@ -244,10 +244,15 @@ export default function Blackjack() {
           ) : (
             <div className="bet-spot"><span>Tedd meg a téted</span></div>
           )}
-          {game && game.insurance > 0 && <p className="insurance-note">Biztosítás: {dime(game.insurance)} ◆ {game.phase === 'done' && (game.insuranceReturned ? `→ kifizetve ${dime(game.insuranceReturned)} ◆` : '→ elveszett')}</p>}
+          {!staging && game && game.insurance > 0 && <p className="insurance-note">Biztosítás: {dime(game.insurance)} ◆ {game.phase === 'done' && (game.insuranceReturned ? `→ kifizetve ${dime(game.insuranceReturned)} ◆` : '→ elveszett')}</p>}
         </section>
       </div>
 
+      {finished && game && <BlackjackPayout key={game.turn} wagered={game.wagered} returned={game.returned} balance={coins} autoOpen={announceResult}
+        onNext={wager < MIN_BET ? undefined : () => {
+          dealButton.current?.focus({ preventScroll: true })
+          dealButton.current?.scrollIntoView({ block: 'center' })
+        }} />}
       {playing && game && (
         <BlackjackDecisionBar title={game.phase === 'insurance' ? 'Biztosítási döntés' : 'Te következel'}
           detail={game.phase === 'insurance' ? 'Az osztó ászt mutat.' : `${game.active + 1}. kéz · ${active?.total ?? 0} pont`}

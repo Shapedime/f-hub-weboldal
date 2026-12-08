@@ -1,0 +1,47 @@
+.shop-mascot { display: block; width: auto; height: 7.6rem; object-fit: contain; filter: drop-shadow(0 .45rem .45rem #0005); }
+.shop-object { display: inline-grid; position: relative; place-items: center; flex: none; width: 5rem; aspect-ratio: 1;
+  color: #ffe8ad; filter: drop-shadow(0 .5rem .4rem #0005); }
+.shop-object svg { width: 82%; height: 82%; }
+.shop-object.volley-ball {
+  overflow: hidden; border-radius: 50%; border: .09em solid #ffffff90;
+  background: radial-gradient(circle at 30% 20%, #fff8, transparent 47%),
+    conic-gradient(from 25deg, #f8d47d 0 29%, #fff2ca 29% 56%, #288e91 56% 80%, #f8d47d 80%);
+  box-shadow: inset -.3em -.35em .6em #0d233f5c;
+}
+.ball-seams { position: absolute; inset: -10% 18%; border: 2px solid #3c473e90; border-radius: 50%; transform: rotate(38deg); }
+.ball-seams::after { content: ''; position: absolute; inset: 3%; border: 2px solid #fff9; border-radius: 50%; transform: rotate(63deg); }
+.shop-object.star-lamp { width: 4.65rem; border-radius: 20% 20% 35% 35%; background: linear-gradient(160deg, #74664d, #342e39);
+  border: .18rem solid #bca879; box-shadow: inset 0 0 .65rem #f7af322f; }
+.shop-object.star-lamp svg { color: #ffe398; width: 67%; height: 67%; filter: drop-shadow(0 0 .4rem #ffd76f7a); }
+.shop-object.beach-trophy { color: #ffc669; }
+.shop-object.beach-trophy svg { stroke-width: 1.65; fill: #88532d; filter: drop-shadow(0 .17rem #f5a64e70); }
+.corner-collection { position: absolute; bottom: calc(100% + .6rem); left: clamp(.55rem, 2vw, 1.4rem); display: flex;
+  align-items: flex-end; gap: .35rem; pointer-events: none; }
+.bottom-rail:has(.bj-dock) .corner-collection { display: none; }
+.corner-mascot, .corner-quiet, .corner-object { pointer-events: auto; cursor: pointer; color: var(--text); }
+.corner-companion { position: relative; }
+.corner-mascot { display: block; border: 0; background: transparent; padding: 0; border-radius: .6rem; }
+.corner-mascot .shop-mascot { height: 4.7rem; filter: drop-shadow(0 .2rem .3rem #0009); }
+.corner-mascot.talking .shop-mascot { animation: corner-talk .6s ease-out; }
+@keyframes corner-talk { 35% { transform: translateY(-.32rem) rotate(-5deg); } }
+.corner-quiet { display: grid; place-items: center; position: absolute; right: -.22rem; bottom: -.17rem; width: 1.55rem; height: 1.55rem;
+  padding: 0; border: 1px solid #ffffff3d; border-radius: 50%; background: #192334; color: #b6c4d5; }
+.corner-quiet[aria-pressed="true"] { color: #ffd58a; }
+.corner-speech { position: absolute; bottom: calc(100% + .35rem); left: 0; display: grid; gap: .15rem; width: min(13.8rem, calc(100vw - 1.5rem));
+  padding: .55rem .65rem; border-radius: .8rem .8rem .8rem .2rem; background: #142638; border: 1px solid #6a948f;
+  box-shadow: var(--shadow); font-size: .79rem; color: #e8f4f4; }
+.corner-speech b { color: #a4ead7; }
+.corner-object { display: grid; place-items: center; width: 2.85rem; height: 2.85rem; border: 1px solid #ffffff35;
+  border-radius: .75rem; background: #172436ed; padding: .35rem; }
+.corner-object .shop-object { width: 1.85rem; vertical-align: middle; }
+.corner-object .shop-object.star-lamp { border-width: .09rem; }
+.corner-object.on { background: #4a3c28; box-shadow: 0 0 1.1rem #ffde8650; }
+.corner-object.on .star-lamp svg { filter: drop-shadow(0 0 .3rem #ffdb66); color: #fffce0; }
+.corner-object.volley-ball .toy-in-motion { animation: toy-bounce .48s ease-out; }
+.corner-object.beach-trophy .toy-in-motion { animation: toy-glint .55s ease-out; }
+@keyframes toy-bounce { 36% { transform: translateY(-1.1rem) rotate(65deg); } 75% { transform: translateY(-.26rem) rotate(145deg); } }
+@keyframes toy-glint { 40% { filter: brightness(1.9); transform: scale(1.16); } }
+@media (max-width: 600px) {
+  .corner-mascot .shop-mascot { height: 3.45rem; }
+  .corner-object { width: 2.55rem; height: 2.55rem; }
+}

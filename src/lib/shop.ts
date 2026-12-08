@@ -1,15 +1,15 @@
+export type ShopSlot = 'companion' | 'object'
+export type ShopItemId = 'mogyoro' | 'volley-ball' | 'star-lamp' | 'beach-trophy'
+
+export type Equipment = Record<ShopSlot, ShopItemId | null>
+
 export interface ShopItem {
-  id: string
-  game: 'reflex' | 'drop' | 'memory'
+  id: ShopItemId
+  slot: ShopSlot
   name: string
-  icon: string
   price: number
   description: string
   ownedAt: number | null
 }
 
-export const arcadeNames: Record<ShopItem['game'], string> = {
-  reflex: 'Reflex Pulse',
-  drop: 'Dime Drop',
-  memory: 'Shape Memory',
-}
+export interface ShopState { items: ShopItem[]; equipment: Equipment }

@@ -1,3 +1,5 @@
+import type { Equipment } from './shop'
+
 export type Role = 'user' | 'admin'
 
 export interface PublicUser {
@@ -15,6 +17,7 @@ export interface Me extends PublicUser {
   coins: number
   bio: string
   hasPassword: boolean
+  equipment?: Equipment
   google: boolean
   dailyReady: boolean
   dailyStreak: number

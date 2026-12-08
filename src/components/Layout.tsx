@@ -8,6 +8,8 @@ import { Avatar } from './Avatar'
 import { Counter, DimeIcon } from './Dime'
 import { Icon, type IconName } from './Icons'
 import { Wordmark } from './Logo'
+import { CornerCollection } from './CornerCollection'
+import { Welcome } from './Welcome'
 
 const nav: { to: string; label: string; icon: IconName; match: string }[] = [
   { to: '/', label: 'Kezdőlap', icon: 'home', match: '/' },
@@ -65,6 +67,7 @@ export function Layout({ route, children }: { route: string; children: ReactNode
         </main>
       </div>
       <div className="bottom-rail">
+        {user?.equipment && <CornerCollection key={user.id} equipment={user.equipment} />}
         <div id="game-controls" />
         <nav className="tabbar" aria-label="Mobil navigáció">
           {items.slice(0, 5).map(item => (
@@ -77,6 +80,7 @@ export function Layout({ route, children }: { route: string; children: ReactNode
         </nav>
       </div>
       <Toasts />
+      {user && session.welcome && <Welcome name={user.displayName} onClose={session.closeWelcome} />}
     </div>
   )
 }

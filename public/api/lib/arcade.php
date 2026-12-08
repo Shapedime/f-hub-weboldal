@@ -1,6 +1,5 @@
 <?php
 if (!defined('SV')) { http_response_code(404); exit; }
-require_once __DIR__ . '/shop.php';
 
 /**
  * Per game: minimum run time, maximum plausible score per second, reward per point,
@@ -20,10 +19,12 @@ function api_arcade_start(): array {
     $game = str_in('game', 12);
     $mode = str_in('mode', 30, false);
     if (!isset(arcade_games()[$game])) fail('Ismeretlen játék.', 404);
-    if ($mode !== '') {
-        if ((shop_catalog()[$mode][0] ?? null) !== $game) fail('Ismeretlen játékmód.', 404);
-        if (!shop_has((int)$user['id'], $mode)) fail('Ezt a játékmódot előbb oldd fel a boltban.', 403);
-    }
+    $modes = [
+        'reflex' => ['reflex-focus', 'reflex-rush', 'reflex-decoys'],
+        'drop' => ['drop-meteor', 'drop-drift', 'drop-lanes'],
+        'memory' => ['memory-sprint', 'memory-shift', 'memory-deep'],
+    ];
+    if ($mode !== '' && !in_array($mode, $modes[$game], true)) fail('Ismeretlen játékmód.', 404);
     $token = bin2hex(random_bytes(16));
     q('DELETE FROM arcade_runs WHERE user_id = ? AND finished = 0 AND started_at < ?', [$user['id'], microtime(true) - 86400]);
     q('INSERT INTO arcade_runs (token, user_id, game, mode, started_at) VALUES (?, ?, ?, ?, ?)', [$token, $user['id'], $game, $mode, microtime(true)]);

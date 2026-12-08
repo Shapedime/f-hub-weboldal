@@ -1,0 +1,11 @@
+.welcome { display: grid; gap: .8rem; }
+.welcome > p { margin: 0; }
+.welcome .dime-icon { vertical-align: -.2em; }
+.welcome-links { display: grid; gap: .4rem; }
+.welcome-links a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .65rem;
+  padding: .55rem; background: #192437; border: 1px solid #ffffff20; border-radius: .7rem; text-decoration: none; }
+.welcome-links a:hover { border-color: var(--gold); }
+.welcome-links b, .welcome-links small { display: block; }
+.welcome-links small, .welcome-note { color: #bfcbdc; font-size: .79rem; }
+.welcome-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .45rem; color: var(--gold); background: #f6cc781c; }
+.welcome .button { justify-self: end; }

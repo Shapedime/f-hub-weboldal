@@ -31,7 +31,7 @@ function loadGoogle(): Promise<GoogleId> {
 
 function GoogleButton({ clientId, onError }: { clientId: string; onError: (m: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const { setUser, toast } = useSession()
+  const { beginSession } = useSession()
   useEffect(() => {
     let cancelled = false
     loadGoogle().then(google => {
@@ -42,8 +42,7 @@ function GoogleButton({ clientId, onError }: { clientId: string; onError: (m: st
           if (cancelled) return
           try {
             const r = await api<{ user: Me }>('auth.google', { credential })
-            setUser(r.user)
-            toast('success', `Szia, ${r.user.displayName}!`)
+            beginSession(r.user)
             navigate('/')
           } catch (e) { onError((e as Error).message) }
         },
@@ -51,12 +50,12 @@ function GoogleButton({ clientId, onError }: { clientId: string; onError: (m: st
       google.accounts.id.renderButton(ref.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'hu', width: Math.min(320, ref.current.clientWidth) })
     }).catch(() => { if (!cancelled) onError('A Google-belépés nem tölthető be.') })
     return () => { cancelled = true }
-  }, [clientId, onError, setUser, toast])
+  }, [clientId, onError, beginSession])
   return <div className="google-button" ref={ref} />
 }
 
 export default function Auth({ mode }: { mode: 'login' | 'register' }) {
-  const { user, config, setUser, toast } = useSession()
+  const { user, config, beginSession } = useSession()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ login: '', email: '', username: '', password: '', password2: '' })
@@ -80,8 +79,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       const r = mode === 'login'
         ? await api<{ user: Me }>('auth.login', { login: form.login, password: form.password })
         : await api<{ user: Me }>('auth.register', { email: form.email, username: form.username, password: form.password })
-      setUser(r.user)
-      toast('success', mode === 'login' ? `Üdv újra, ${r.user.displayName}!` : `Üdv a Shape Volley-ben! +${config?.startingCoins ?? 1000} Dime kezdőtőke`)
+      beginSession(r.user)
       navigate('/')
     } catch (err) {
       setError((err as Error).message)

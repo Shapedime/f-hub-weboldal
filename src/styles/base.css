@@ -206,10 +206,14 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .menu a, .menu button { display: flex; align-items: center; gap: .65rem; padding: .65rem .6rem; border-radius: 10px; text-decoration: none; border: 0; background: none; cursor: pointer; text-align: left; font-weight: 600; }
 .menu a:hover, .menu button:hover { background: var(--panel); }
 
-.modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(2, 4, 10, .7); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 1rem; animation: fade .15s ease both; }
 @keyframes fade { from { opacity: 0; } }
-.modal { width: min(460px, 100%); max-height: calc(100vh - 2rem); overflow: auto; background: #10182b; border: 1px solid var(--line-2); border-radius: 20px; box-shadow: var(--shadow); animation: rise .2s ease both; }
-.modal.wide { width: min(820px, 100%); }
+.modal { width: min(460px, calc(100% - 2rem)); max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem);
+  padding: 0; overflow: auto; color: var(--text); background: #10182b; border: 1px solid var(--line-2);
+  border-radius: 20px; box-shadow: var(--shadow); animation: rise .2s ease both; }
+.modal::backdrop { background: rgba(2, 4, 10, .72); backdrop-filter: blur(4px); }
+.modal.table-modal::backdrop { background: rgba(2, 4, 10, .53); backdrop-filter: none; }
+body:has(.modal[open]) { overflow: hidden; }
+.modal.wide { width: min(820px, calc(100% - 2rem)); }
 .modal header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); }
 .modal header h2 { font-size: 1.15rem; }
 .modal-body { padding: 1.2rem; }

@@ -34,7 +34,7 @@ $routes = [
     'slot.state' => ['slot'], 'slot.spin' => ['slot'], 'slot.daily' => ['slot'],
     'code.status' => ['code'], 'code.solve' => ['code'],
     'arcade.start' => ['arcade'], 'arcade.finish' => ['arcade'], 'arcade.status' => ['arcade'],
-    'shop.status' => ['shop'], 'shop.buy' => ['shop'],
+    'shop.status' => ['shop'], 'shop.buy' => ['shop'], 'shop.equip' => ['shop'],
     'achievements.status' => ['achievements'], 'achievements.claim' => ['achievements'],
     'volley.status' => ['volley'], 'volley.story' => ['volley'],
     'admin.overview' => ['admin'], 'admin.users' => ['admin'], 'admin.adjust' => ['admin'], 'admin.update' => ['admin'],

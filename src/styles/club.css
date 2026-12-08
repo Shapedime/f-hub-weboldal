@@ -14,9 +14,10 @@
 .club-art { display: grid; place-items: center; min-height: 112px; overflow: hidden; border-bottom: 1px solid #ffffff27;
   background: repeating-linear-gradient(45deg, transparent 0 24px, #ffffff0a 24px 25px),
     radial-gradient(ellipse at 55% 78%, #2b5764, #1a2840 86%); }
-.club-product.drop .club-art { background-color: #244635; background-image: repeating-linear-gradient(35deg,#4c856929 0 1px,transparent 1px 21px),radial-gradient(ellipse at 50% 70%,#2e6c53,#17292f); }
-.club-product.memory .club-art { background-color: #352b58; background-image: repeating-linear-gradient(125deg,#b99be125 0 1px,transparent 1px 21px),radial-gradient(ellipse at 50% 55%,#5a427c,#271d41); }
-.club-art span { font-size: 2.9rem; filter: drop-shadow(0 8px 8px #0008); }
+.club-product.mogyoro .club-art { min-height: 145px; background: radial-gradient(ellipse at 50% 80%, #506a5b, #1d3740 80%); }
+.club-product.volley-ball .club-art { background: radial-gradient(ellipse at 55% 78%, #2f747b, #192b47 86%); }
+.club-product.star-lamp .club-art { background: radial-gradient(ellipse at 55% 78%, #5b445a, #241f39 86%); }
+.club-product.beach-trophy .club-art { background: radial-gradient(ellipse at 55% 78%, #635038, #2a293c 86%); }
 .club-product-copy { display: grid; padding: 1rem; gap: .45rem; align-content: start; }
 .club-product-copy > span { font-size: .78rem; }
 .club-product-copy h2 { font-size: 1.21rem; }
@@ -36,6 +37,10 @@
 .club-award { display: grid; justify-items: end; gap: .3rem; color: var(--gold); font-size: .9rem; }
 .club-progress { display: flex; gap: .35rem; align-items: center; font-size: .75rem; }
 .club-progress progress { max-width: 100%; min-width: 0; width: 6rem; height: .45rem; accent-color: var(--teal); }
+@media (max-width: 560px) {
+  .club-bar .tabs { width: 100%; justify-content: space-between; gap: .15rem; }
+  .club-bar .tabs button { font-size: .79rem; padding-inline: .5rem; }
+}
 @media (max-width: 360px) {
   .club-achievement { grid-template-columns: auto minmax(0,1fr); gap: .45rem; }
   .club-award { grid-column: 2; justify-items: start; }

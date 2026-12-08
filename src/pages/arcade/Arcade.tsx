@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { DimeIcon } from '../../components/Dime'
 import { Icon } from '../../components/Icons'
 import { games } from '../../data/games'
 import { api } from '../../lib/api'
 import { Link } from '../../lib/router'
 import { useSession } from '../../lib/session-context'
-import type { ShopItem } from '../../lib/shop'
 import '../../styles/arcade.css'
 import Drop from './Drop'
 import Memory from './Memory'
@@ -17,34 +16,41 @@ const HOW: Record<string, string[]> = {
   memory: ['Fordíts fel két kártyát. A megtalált párok nyitva maradnak.', 'A három szinten 6, 8 és 12 párt keresel. Szintenként befejezheted a játékot vagy továbbmehetsz.', 'Minél kevesebb lépésből végzel, annál több pontot kapsz. 10 pont 1 Dime-ot ér.'],
 }
 
+const MODES: Record<string, Array<{ id: string; name: string; description: string }>> = {
+  reflex: [
+    { id: 'reflex-focus', name: 'Mesterlövész', description: 'Kis célpontok, szűk találati zónával.' },
+    { id: 'reflex-rush', name: 'Villámrajt', description: 'Gyorsabban érkező és rövidebb ideig látható célpontok.' },
+    { id: 'reflex-decoys', name: 'Álcázott célok', description: 'A keresztes csalétek két pontot von le. A valódi célpont ér egyet.' },
+  ],
+  drop: [
+    { id: 'drop-meteor', name: 'Meteorraj', description: 'Az akadályhullám hamarabb gyorsul fel.' },
+    { id: 'drop-drift', name: 'Oldalszél', description: 'Az akadályokat és a Dime-okat oldalra fújja a szél.' },
+    { id: 'drop-lanes', name: 'Szűk átjáró', description: 'Az akadályok egy sorban hullanak, keskeny rést hagyva.' },
+  ],
+  memory: [
+    { id: 'memory-sprint', name: 'Memóriasprint', description: 'A következő párt 8 másodperc alatt kell megtalálnod.' },
+    { id: 'memory-shift', name: 'Mozgó pakli', description: 'Minden hibás próbálkozás után két zárt kártya helyet cserél.' },
+    { id: 'memory-deep', name: 'Mélyvíz', description: 'Három nagy tábla, 10, 14 és végül 18 párral.' },
+  ],
+}
+
 export default function Arcade({ game, mode }: { game: string; mode: string }) {
   const meta = games.find(g => g.id === game && !g.external)
   const { setBalance, toast } = useSession()
   const [phase, setPhase] = useState<'intro' | 'playing' | 'over'>('intro')
   const [round, setRound] = useState(0)
-  const [modes, setModes] = useState<ShopItem[] | null>(null)
-  const [modeError, setModeError] = useState('')
   const [starting, setStarting] = useState(false)
   const [outcome, setOutcome] = useState<{ score: number; reward: number; dailyLeft: number } | null>(null)
   const token = useRef('')
   const startPending = useRef(false)
-  const selected = modes?.find(item => item.id === mode)
-
-  useEffect(() => {
-    let active = true
-    api<{ items: ShopItem[] }>('shop.status').then(reply => {
-      if (active) setModes(reply.items.filter(item => item.game === game))
-    }).catch((e: Error) => { if (active) setModeError(e.message) })
-    return () => { active = false }
-  }, [game])
+  const modes = MODES[game] ?? []
+  const selected = modes.find(item => item.id === mode)
 
   if (!meta) return <div className="card signin-first"><h1>Nincs ilyen játék.</h1><Link to="/jatekok" className="button">Vissza</Link></div>
-  if (mode && !selected?.ownedAt) {
-    const loading = modes === null && !modeError
+  if (mode && !selected) {
     return <div className="card signin-first">
-      <h1>{loading ? 'Játékmód betöltése…' : selected?.name ?? 'Játékmód'}</h1>
-      {!loading && <><p className={modeError ? 'error-text' : 'muted'}>{modeError || (selected ? 'Ezt a játékmódot a Dime-boltban oldhatod fel.' : 'Ez a játékmód nem található.')}</p>
-        <div className="row"><Link to="/bolt" className="button primary">Dime-bolt</Link><Link to={'/jatekok/' + game} className="button">Alapjáték</Link></div></>}
+      <h1>Ez a játékmód nem található.</h1>
+      <Link to={'/jatekok/' + game} className="button">Alapjáték</Link>
     </div>
   }
 
@@ -110,13 +116,12 @@ export default function Arcade({ game, mode }: { game: string; mode: string }) {
           </div>
         )}
       </div>
-      {phase !== 'playing' && modes && (
-        <section className="card arcade-modes"><div className="card-head"><h2>Játékmódok</h2><Link to="/bolt" className="button small">Dime-bolt</Link></div>
+      {phase !== 'playing' && modes.length > 0 && (
+        <section className="card arcade-modes"><div className="card-head"><h2>Játékmódok</h2></div>
           <div className="row">
             {mode && <Link className="button small" to={'/jatekok/' + game}>Alapjáték</Link>}
-            {modes.filter(item => item.ownedAt && item.id !== mode).map(item =>
+            {modes.filter(item => item.id !== mode).map(item =>
               <Link className="button small" key={item.id} to={'/jatekok/' + game + '/' + item.id}>{item.name}</Link>)}
-            {!modes.some(item => item.ownedAt) && <span className="muted">Ehhez a játékhoz három változatot oldhatsz fel.</span>}
           </div>
         </section>
       )}

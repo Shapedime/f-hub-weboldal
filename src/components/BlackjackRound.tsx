@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { dime, signed } from '../lib/format'
 import { DimeIcon } from './Dime'
 import { Icon } from './Icons'
 import { PlayingCard } from './PlayingCard'
+import { Modal } from './Modal'
 import '../styles/blackjack-round.css'
 
 export type BlackjackAction = 'hit' | 'stand' | 'double' | 'split' | 'surrender' | 'insure' | 'decline'
@@ -95,26 +96,29 @@ export function BlackjackDecisionBar({ title, detail, clock, cards, moves, busy,
   )
 }
 
-export function BlackjackPayout({ wagered, returned, balance, onNext }: {
-  wagered: number; returned: number; balance: number; onNext?: () => void
+export function BlackjackStake({ value, label = 'Rögzített tét' }: { value: number; label?: string }) {
+  return (
+    <div className="bj-staked">
+      <div className="bj-chip-stack" aria-hidden="true"><span /><span /><span><DimeIcon size={20} /></span></div>
+      <b>{dime(value)} ◆</b><small>{label}</small>
+    </div>
+  )
+}
+
+export function BlackjackPayout({ wagered, returned, balance, autoOpen, onNext }: {
+  wagered: number; returned: number; balance: number; autoOpen: boolean; onNext?: () => void
 }) {
-  const panel = useRef<HTMLElement>(null)
+  const [open, setOpen] = useState(autoOpen)
   const net = returned - wagered
   const tone = net > 0 ? 'won' : net === 0 ? 'even' : 'lost'
   const headline = returned > 0 ? 'Kifizetve' : 'Kör lezárva'
-  useEffect(() => {
-    const element = panel.current
-    if (!element || document.hidden) return
-    const rect = element.getBoundingClientRect()
-    if (rect.top >= 72 && rect.top < window.innerHeight * .74) return
-    element.scrollIntoView({ block: 'center', behavior: 'instant' })
-  }, [])
-  return (
-    <section className={'bj-result ' + tone} ref={panel} aria-label="Kör elszámolása">
+  const title = net > 0 ? 'Nyereség' : net < 0 ? 'Veszteség' : 'Döntetlen'
+  const summary = (
+    <>
       <div className="bj-result-mark" aria-hidden="true">
         {returned > 0 ? <DimeIcon size={58} /> : <Icon name="check" size={40} />}
       </div>
-      <div className="bj-result-main" role="status">
+      <div className="bj-result-main">
         <h2>{headline}</h2>
         <p><strong>{dime(returned)}</strong> Dime</p>
         {net === 0 && <span>Visszakaptad a téted.</span>}
@@ -124,7 +128,25 @@ export function BlackjackPayout({ wagered, returned, balance, onNext }: {
         <div><dt>Nettó eredmény</dt><dd>{signed(net)} ◆</dd></div>
         <div><dt>Egyenleg</dt><dd>{dime(balance)} ◆</dd></div>
       </dl>
-      {onNext && <button type="button" className="button" onClick={onNext}>Következő tét <span aria-hidden="true">↓</span></button>}
-    </section>
+    </>
+  )
+  const next = () => {
+    setOpen(false)
+    if (onNext) requestAnimationFrame(onNext)
+  }
+  return (
+    <>
+      <section className={'bj-result ' + tone} aria-label="Kör elszámolása">
+        {summary}
+        <button type="button" className="button" onClick={() => setOpen(true)}>Eredmény megnyitása</button>
+      </section>
+      {open && <Modal title={title} onClose={() => setOpen(false)} table>
+        <div className={'bj-result popup ' + tone}>{summary}</div>
+        <div className="bj-result-buttons">
+          <button type="button" className="button" onClick={() => setOpen(false)}>Vissza az asztalhoz</button>
+          {onNext && <button type="button" className="button primary" onClick={next}>Következő tét</button>}
+        </div>
+      </Modal>}
+    </>
   )
 }

@@ -3,14 +3,16 @@ if (!defined('SV')) { http_response_code(404); exit; }
 require_once __DIR__ . '/shop.php';
 
 function achievement_progress(int $id): array {
+    $items = array_keys(shop_catalog());
+    $placeholders = implode(',', array_fill(0, count($items), '?'));
     $row = one("SELECT
         (SELECT COUNT(*) FROM volley_story WHERE user_id = ?) AS chapters,
         (SELECT COUNT(*) FROM volley_wins WHERE user_id = ?) AS wins,
-        (SELECT COUNT(*) FROM shop_items WHERE user_id = ?) AS owned,
-        (SELECT COUNT(*) FROM shop_items WHERE user_id = ? AND payer_id = ?) AS bought,
-        (SELECT COUNT(*) FROM shop_items WHERE payer_id = ? AND user_id <> ?) AS gifts,
+        (SELECT COUNT(*) FROM shop_items WHERE user_id = ? AND item IN ($placeholders)) AS owned,
+        (SELECT COUNT(*) FROM shop_items WHERE user_id = ? AND payer_id = ? AND item IN ($placeholders)) AS bought,
+        (SELECT COUNT(*) FROM shop_items WHERE payer_id = ? AND user_id <> ? AND item IN ($placeholders)) AS gifts,
         (SELECT COUNT(DISTINCT mode) FROM arcade_runs WHERE user_id = ? AND finished = 1 AND mode <> '' AND score > 0) AS modes",
-        array_fill(0, 8, $id));
+        array_merge([$id, $id, $id], $items, [$id, $id], $items, [$id, $id], $items, [$id]));
     return [
         'volley_first_chapter' => [(int)$row['chapters'], 1], 'volley_all_chapters' => [(int)$row['chapters'], 5],
         'volley_first_win' => [(int)$row['wins'], 1], 'volley_ten_wins' => [(int)$row['wins'], 10],

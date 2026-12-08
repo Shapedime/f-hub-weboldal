@@ -15,7 +15,7 @@ const SV_ADMIN_EMAIL_HASH = '2854709133d98283f6025c04edb103d6ceff0dbf4ea1297776a
 const SV_ADMIN_PASSWORD_HASH = '$2y$11$WqTpLutMJ1bFyYojXOvAIOTeLYZRsheXoYkuPgk7ZbJ8BKirB./ku';
 const SV_SESSION_COOKIE = 'sv_session';
 const SV_SESSION_DAYS = 30;
-const SV_SCHEMA_VERSION = 5;
+const SV_SCHEMA_VERSION = 6;
 
 class ApiError extends Exception {
     public $status;
@@ -307,6 +307,27 @@ function migrate(PDO $pdo): void {
                 CREATE INDEX shop_items_payer ON shop_items(payer_id, user_id);
             ");
         }
+        if ($version < 6) {
+            $pdo->exec("
+                ALTER TABLE users ADD COLUMN shop_companion TEXT;
+                ALTER TABLE users ADD COLUMN shop_object TEXT;
+            ");
+            // These variants are now free. Credit original buyers, including gifts, once.
+            $refunds = $pdo->query("SELECT payer_id, SUM(paid) AS total FROM shop_items
+                WHERE payer_id IS NOT NULL AND paid > 0 AND item IN (
+                    'reflex-focus','reflex-rush','reflex-decoys','drop-meteor','drop-drift',
+                    'drop-lanes','memory-sprint','memory-shift','memory-deep'
+                ) GROUP BY payer_id")->fetchAll();
+            $credit = $pdo->prepare('UPDATE users SET coins = coins + ? WHERE id = ?');
+            $entry = $pdo->prepare("INSERT INTO transactions (user_id, delta, balance, reason, note, created_at)
+                SELECT id, ?, coins, 'shop_refund', 'Korábbi arcade-módok vételárának jóváírása', ? FROM users WHERE id = ?");
+            foreach ($refunds as $refund) {
+                $total = (int)$refund['total'];
+                $payer = (int)$refund['payer_id'];
+                $credit->execute([$total, $payer]);
+                $entry->execute([$total, now(), $payer]);
+            }
+        }
         $pdo->exec('PRAGMA user_version = ' . SV_SCHEMA_VERSION);
         $pdo->exec('COMMIT');
     } catch (Exception $e) {
@@ -492,11 +513,16 @@ function self_user(array $user): array {
         'bio' => $user['bio'],
         'hasPassword' => !empty($user['password_hash']),
         'google' => !empty($user['google_sub']),
+        'equipment' => user_equipment($user),
         'dailyReady' => $user['daily_last'] !== today(),
         'dailyStreak' => (int)$user['daily_streak'],
         'mutedUntil' => (int)$user['muted_until'],
         'muted' => (int)$user['muted_until'] > now(),
     ];
+}
+
+function user_equipment(array $user): array {
+    return ['companion' => $user['shop_companion'], 'object' => $user['shop_object']];
 }
 
 // ---------------------------------------------------------------- ledger
@@ -568,10 +594,10 @@ function achievement_list(): array {
         'volley_all_chapters' => ['🏆', 'A part bajnoka', 'Fejezd be mind az öt Beach Volley-sztorifejezetet.', 1600],
         'volley_first_win' => ['🥇', 'Első online győzelem', 'Nyerj egy elszámolt Beach Volley-meccset.', 150],
         'volley_ten_wins' => ['🏅', 'Tíz győzelem', 'Nyerj tíz elszámolt Beach Volley-meccset.', 1250],
-        'shop_first' => ['🎟️', 'Belépő a klubba', 'Oldj fel egy játékmódot magadnak a boltban.', 60],
-        'shop_three' => ['🧭', 'Játékfelfedező', 'Legyen három feloldott játékmódod.', 220],
-        'shop_all' => ['🗝️', 'Teljes a gyűjtemény', 'Oldd fel a bolt összes játékmódját.', 900],
-        'shop_gift' => ['🎁', 'Játékra hívlak', 'Ajándékozz egy játékmódot valakinek a Dime-boltból.', 100],
+        'shop_first' => ['🛍️', 'Első szerzemény', 'Vegyél egy virtuális tárgyat magadnak a boltban.', 60],
+        'shop_three' => ['🧭', 'Gyűjtő', 'Legyen három virtuális tárgyad.', 220],
+        'shop_all' => ['🗝️', 'Teljes a gyűjtemény', 'Szerezd meg a Dime-bolt összes tárgyát.', 900],
+        'shop_gift' => ['🎁', 'Meglepetés', 'Ajándékozz valakinek egy virtuális tárgyat a Dime-boltból.', 100],
         'arcade_variants' => ['🕹️', 'A klub kihívója', 'Szerezz pontot három különböző feloldott arcade-módban.', 350],
     ];
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { api, type ChatMessage, type Me, type Notice, type PublicUser } from './api'
 import { showNotification } from './notify'
 import { SessionContext, type Session, type SiteConfig, type Toast, type ToastKind } from './session-context'
+import type { Equipment } from './shop'
 
 interface SyncResult {
   user: Me
@@ -22,11 +23,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [unread, setUnread] = useState(0)
   const [online, setOnline] = useState<PublicUser[]>([])
   const [toasts, setToasts] = useState<Toast[]>([])
+  const [welcome, setWelcome] = useState(false)
   const lastMessage = useRef(-1)
   const lastNotice = useRef(-1)
   const userId = useRef<number | null>(null)
   const syncing = useRef(false)
   const balanceRevision = useRef(0)
+  const equipmentRevision = useRef(0)
 
   const dismissToast = useCallback((id: number) => setToasts(list => list.filter(t => t.id !== id)), [])
   const toast = useCallback((kind: ToastKind, title: string, body?: string) => {
@@ -46,13 +49,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const setUser = useCallback((next: Me | null) => {
     if ((next?.id ?? null) !== userId.current) reset()
+    if (!next) setWelcome(false)
     userId.current = next?.id ?? null
     setUserState(next)
   }, [reset])
 
+  const beginSession = useCallback((next: Me) => {
+    setUser(next)
+    setWelcome(true)
+  }, [setUser])
+  const closeWelcome = useCallback(() => setWelcome(false), [])
+
   const setBalance = useCallback((coins: number) => {
     balanceRevision.current++
     setUserState(u => (u && u.coins !== coins ? { ...u, coins } : u))
+  }, [])
+
+  const setEquipment = useCallback((equipment: Equipment) => {
+    equipmentRevision.current++
+    setUserState(u => u ? { ...u, equipment } : u)
   }, [])
 
   const refresh = useCallback(async () => {
@@ -72,13 +87,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (userId.current === null || syncing.current) return
     syncing.current = true
     const revision = balanceRevision.current
+    const equipmentAtStart = equipmentRevision.current
     try {
       const first = lastMessage.current < 0
       const data = await api<SyncResult>('sync', { after: lastMessage.current, nAfter: lastNotice.current })
       if (data.user.id !== userId.current) return
       const keepBalance = revision !== balanceRevision.current
-      setUserState(current => keepBalance && current?.id === data.user.id
-        ? { ...data.user, coins: current.coins } : data.user)
+      const keepEquipment = equipmentAtStart !== equipmentRevision.current
+      setUserState(current => (keepBalance || keepEquipment) && current?.id === data.user.id
+        ? { ...data.user, coins: keepBalance ? current.coins : data.user.coins,
+          equipment: keepEquipment ? current.equipment : data.user.equipment }
+        : data.user)
       setOnline(data.online)
       setUnread(data.unread)
       setConfig(c => (c ? { ...c, announcement: data.announcement } : c))
@@ -175,9 +194,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [messages])
 
   const value: Session = useMemo(() => ({
-    ready, user, config, messages, notifications, unread, online, toasts,
-    setUser, setBalance, refresh, sync, logout, toast, dismissToast, markRead, addMessage, loadOlder,
-  }), [ready, user, config, messages, notifications, unread, online, toasts, setUser, setBalance, refresh, sync, logout, toast, dismissToast, markRead, addMessage, loadOlder])
+    ready, user, config, messages, notifications, unread, online, toasts, welcome,
+    setUser, beginSession, closeWelcome, setBalance, setEquipment, refresh, sync, logout, toast, dismissToast, markRead, addMessage, loadOlder,
+  }), [ready, user, config, messages, notifications, unread, online, toasts, welcome, setUser, beginSession, closeWelcome,
+    setBalance, setEquipment, refresh, sync, logout, toast, dismissToast, markRead, addMessage, loadOlder])
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }
